@@ -1,6 +1,6 @@
 // Partagé par l'app caristes (index.html) et la page exploitation (exploitation.html)
 const $=id=>document.getElementById(id), API='https://api.telegram.org/bot', SITES=['BRAILLE','LUSSAC'], MATIERES=['Carton','Plastique'], TITRE='CAMIONS À CHARGER';
-const lire=k=>{try{return localStorage.getItem(k)||''}catch{return''}}, ecrire=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const lire=k=>{try{return localStorage.getItem(k)||''}catch{return''}}, ecrire=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 let jeton=lire('jeton'), chat=lire('chat');
 // Appel Telegram ; gère l'attente imposée et le changement d'identifiant du groupe
@@ -45,28 +45,46 @@ async function modifierListe(f,secours){
    if(r.id)await tg('unpinChatMessage',{message_id:r.id})}
   await attendre(700+Math.random()*600)}
  throw Error(secours?'Liste non visible : désépinglez les autres messages du groupe':'Liste occupée, réessayez')}
+// --- Relevés d'heures : l'adresse du flux Power Automate n'est jamais écrite dans le code
+function fluxValide(u){try{const x=new URL(u);return x.protocol==='https:'&&/\.(logic\.azure\.com|api\.powerplatform\.com)$/.test(x.hostname)}catch{return false}}
+const nouvelId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function releve(engin,valeur,site='',d=new Date()){const p=x=>String(x).padStart(2,'0');return{date:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,heure:`${p(d.getHours())}:${p(d.getMinutes())}`,site,engin,horametre:valeur,id:nouvelId()}}
+// Réussi seulement si le flux répond {"ok":true}, donc après l'écriture dans Excel
+async function transmettre(flux,r){const a=new AbortController(),m=setTimeout(()=>a.abort(),60000);
+ try{const q=await fetch(flux,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(r),signal:a.signal});
+  if(!q.ok)throw Error('Refus du flux (code '+q.status+')');let j;try{j=await q.json()}catch{}
+  if(!j||j.ok!==true)throw Error('Réponse du flux incorrecte')
+ }catch(e){if(e instanceof TypeError||e.name==='AbortError')throw Error('Pas de réponse : réseau ou flux');throw e}finally{clearTimeout(m)}}
 // --- Première configuration : clé collée, ou lien du QR code
 let trouve=null;
 const question=g=>{trouve=g;$('alerte').textContent=`Utiliser le groupe « ${g.title} » ?`;$('valider').textContent='OUI, CE GROUPE'};
 function demanderCle(t=''){$('debut').hidden=false;$('code').value='';$('alerte').textContent=t;$('valider').textContent='OK';trouve=null}
-function configurer(suite){
- $('code').oninput=()=>{trouve=null;$('valider').textContent='OK'};
+// Lit les réglages d'un lien ou d'un QR code (h = paramètres). Renvoie true si l'écran de confirmation prend la main.
+let fluxRecu='';
+function proposerConfig(h,suite){const k=h.get('cle'),c=h.get('chat'),f=h.get('flux')||'';
+ if(f&&!fluxValide(f)){alert('QR code non valable');return false}
+ const nf=f&&f!==lire('h_flux');
+ if(k&&c){if(k===jeton&&c===chat&&!nf)return false;
+  fluxRecu=f;demanderCle('Vérification…');$('code').value=k;
+  tg('getChat',{chat_id:c},{cle:k,delai:20000}).then(j=>j.ok?question(j.result):$('alerte').textContent='QR code périmé').catch(()=>$('alerte').textContent='Pas de réseau, rescannez le QR code');return true}
+ if(nf&&confirm("Relier ce téléphone aux relevés d'heures ?"))ecrire('h_flux',f);
+ return false}
+function configurer(suite,exiger=true){
+ $('code').oninput=()=>{trouve=null;fluxRecu='';$('valider').textContent='OK'};
  $('debut').onsubmit=async e=>{e.preventDefault();const v=$('code').value.trim();
   if(!v){$('alerte').textContent='Collez la clé du bot';return}
-  if(trouve){jeton=v;chat=String(trouve.id);ecrire('jeton',jeton);ecrire('chat',chat);trouve=null;$('debut').hidden=true;return suite()}
+  if(trouve){jeton=v;chat=String(trouve.id);ecrire('jeton',jeton);ecrire('chat',chat);trouve=null;if(fluxRecu)ecrire('h_flux',fluxRecu);fluxRecu='';$('debut').hidden=true;return suite()}
   $('valider').disabled=true;$('alerte').textContent='Recherche du groupe…';
   try{const j=await tg('getUpdates',{},{cle:v,delai:20000});
    if(!j.ok){$('alerte').textContent='Clé refusée par Telegram';return}
    const g=j.result.map(u=>(u.message||u.my_chat_member||{}).chat).filter(c=>c&&c.type!=='private').pop();
    g?question(g):$('alerte').textContent='Groupe introuvable : écrivez /start dans le groupe, puis OK'
   }catch{$('alerte').textContent='Pas de réseau'}finally{$('valider').disabled=false}};
- const h=new URLSearchParams(location.hash.slice(1)),k=h.get('cle'),c=h.get('chat');
- if(k&&c){history.replaceState(null,'',location.pathname);
-  if(k!==jeton||c!==chat){demanderCle('Vérification…');$('code').value=k;
-   tg('getChat',{chat_id:c},{cle:k,delai:20000}).then(j=>j.ok?question(j.result):$('alerte').textContent='QR code périmé').catch(()=>$('alerte').textContent='Pas de réseau, rescannez le QR code');return}}
- if(jeton&&chat){$('debut').hidden=true;suite()}else demanderCle()}
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('cle')||h.get('flux')){history.replaceState(null,'',location.pathname);if(proposerConfig(h,suite))return}
+ if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v15';
+const VERSION='v16';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}

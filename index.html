@@ -4,7 +4,12 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone.png"><link rel="stylesheet" href="commun.css">
 <style>
 .ecran{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-#sites{justify-content:center}#sites button{min-height:200px;font-size:44px}#sites h1{font-size:28px;text-align:center;margin:0}
+#roles .gris{min-height:76px!important;font-size:22px!important}#heuresChariot{min-height:76px;font-size:22px;flex:none}
+#hScan{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}#hScan video{object-fit:cover}#hScan div{position:absolute;inset:0;margin:auto;width:min(70%,300px);aspect-ratio:1;border:5px solid #ffd24a;border-radius:20px}
+#hValeur{display:flex;align-items:center;justify-content:center;min-height:68px;border-radius:12px;background:#fff;color:#101418;font-size:40px;font-weight:800}#hValeur[hidden]{display:none}
+#hPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#hPave button{background:#3a444f;font-size:38px;min-height:0}#hPave .eff{font-size:18px}
+#hEnvoyer{min-height:88px;font-size:30px}#hScanner{min-height:96px;font-size:26px}#hScanner.plein{flex:1;max-height:320px;font-size:38px}
+#sites,#roles{justify-content:center}#sites button,#roles button{min-height:200px;font-size:44px}#sites h1,#roles h1{font-size:28px;text-align:center;margin:0}
 .haut{display:flex;gap:10px;align-items:center;justify-content:space-between}.haut h1{font-size:30px;margin:0}
 .haut button{min-height:64px;padding:0 18px;font-size:19px;flex:none}
 #liste{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -36,13 +41,22 @@ video{width:100%;height:100%;object-fit:contain}
 #photo,#envoyer{padding:6px;font-size:clamp(24px,7.4vw,40px);line-height:1.15}
 @media(orientation:landscape){#travail{display:grid;grid-template:auto auto 1fr/1fr 34%}#vue,#pave{grid-area:1/1/4/2}#noter{min-height:56px;font-size:20px}.haut{min-width:0}#boutons,.saisie #boutons{grid-template:1fr 1fr/1fr;grid-row:3;grid-column:2}#travail #photo,#travail #envoyer{font-size:clamp(20px,3.6vw,40px)}}
 </style></head><body>
-<form id="debut" hidden><label for="code">Clé du bot Telegram</label><input id="code" type="password" autocomplete="off"><p id="alerte" role="alert"></p><button class="bleu grand" id="valider">OK</button></form>
+<form id="debut" hidden><label for="code">Clé du bot Telegram</label><input id="code" type="password" autocomplete="off"><p id="alerte" role="alert"></p><button class="bleu grand" id="valider">OK</button><button type="button" class="gris grand" id="scanCle">SCANNER LE QR CODE</button></form>
 <div id="flash"></div><div id="nouveau" hidden><div id="nvTexte" role="alert"></div><button class="vert" id="vu">VU</button></div>
 <section id="sites" class="ecran" hidden><h1>Votre site</h1></section>
+<section id="roles" class="ecran" hidden><h1>Vous êtes</h1></section>
+<section id="heures" class="ecran" hidden>
+ <div class="haut"><h1 id="hTitre"></h1><button class="gris" id="hRetour"></button></div>
+ <p id="hInfo" class="info" role="status"></p>
+ <div id="hScan" hidden><video id="hVideo" autoplay playsinline muted></video><div></div></div>
+ <output id="hValeur" hidden></output><div id="hPave" hidden></div>
+ <button class="vert" id="hEnvoyer" hidden></button><button class="bleu" id="hScanner" hidden></button>
+</section>
 <section id="camions" class="ecran" hidden>
- <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">Changer de site</button></div>
+ <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">Changer</button></div>
  <p id="etat" class="info" role="status"></p><p id="sonCoupe" class="info ko">Son coupé : touchez l'écran</p><div id="liste"></div>
  <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button>
+ <button class="gris" id="heuresChariot">HEURES DU CHARIOT</button>
 </section>
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
@@ -51,7 +65,7 @@ video{width:100%;height:100%;object-fit:contain}
  <div id="pave" hidden></div><button class="gris" id="noter" hidden></button>
  <div id="boutons"><button class="bleu" id="photo" aria-label="Prise de photo"><svg viewBox="80 120 352 280" aria-hidden="true"><rect x="90" y="170" width="332" height="220" rx="36" fill="#fff"/><rect x="195" y="130" width="122" height="60" rx="10" fill="#fff"/><circle cx="256" cy="280" r="75" fill="#0b63d6"/><circle cx="256" cy="280" r="40" fill="#fff"/></svg></button><button class="vert" id="envoyer">ENVOYER</button></div>
 </main>
-<script src="commun.js"></script>
+<script src="commun.js"></script><script src="heures.js"></script>
 <script>
 let site=lire('site'),liste=[],camion=null,flux=null,occupe=false,envoiEnCours=false,miniUrl='',lampe=false,neuf=true,suivi={};
 try{liste=JSON.parse(lire('liste')||'[]')}catch{}
@@ -59,14 +73,17 @@ try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
 // Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
 const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=>{suivi[k]={...suiviDe(k),...v};ecrire('suivi',JSON.stringify(suivi))};
 const pluriel=n=>n+(n>1?' photos':' photo');
-function montrer(id){for(const e of['sites','camions','travail'])$(e).hidden=e!==id;if(id==='sites'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail'){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null}}
+function montrer(id){for(const e of['sites','roles','heures','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='roles'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail'){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null}}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
 function dire(t,c=''){$('message').textContent=t;$('message').className='info '+c}
 async function compteur(){const n=await db('readonly',s=>s.count());$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
 // --- Site et camions
-for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);ouvrirCamions()};$('sites').append(b)}
+for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);montrer('roles')};$('sites').append(b)}
+let role=lire('role');
+for(const[v,t]of[['cariste','CARISTE'],['pelle','PELLE']]){const b=document.createElement('button');b.className='bleu';b.textContent=t;b.onclick=()=>{role=v;ecrire('role',v);demarrer()};$('roles').append(b)}
+{const b=document.createElement('button');b.className='gris';b.textContent='RETOUR';b.onclick=()=>montrer('sites');$('roles').append(b)}
 $('autreSite').onclick=()=>montrer('sites');
 function dessiner(attente={}){const l=liste.filter(c=>c.site===site).sort((a,b)=>!!a.balles-!!b.balles);
  $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=c.balles?'vert':'bleu';i.textContent=c.immat;m.textContent=c.matiere+(c.balles?` · ${c.balles} balles · ENVOYÉ`:c.prevu?` · ${c.prevu} balles`:'');b.append(i,m);
@@ -85,7 +102,7 @@ const lireAcquis=()=>{try{return JSON.parse(lire('acquis_'+site)||'null')}catch{
 function acquitter(cles){const ici=liste.filter(c=>c.site===site).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire('acquis_'+site,JSON.stringify(ici.filter(k=>a.has(k))));alertes()}
 function alertes(){const l=liste.filter(c=>c.site===site),a=lireAcquis();
  if(!a){ecrire('acquis_'+site,JSON.stringify(l.map(cleCamion)));aVoir=[]}else aVoir=l.filter(c=>!c.balles&&!a.includes(cleCamion(c)));
- const visible=aVoir.length>0&&!($('camions').hidden&&$('travail').hidden);$('nouveau').hidden=!visible;
+ const visible=role==='cariste'&&aVoir.length>0&&!($('camions').hidden&&$('travail').hidden&&$('heures').hidden);$('nouveau').hidden=!visible;
  sonne=visible;$('flash').className=visible?'on':'';if(!visible)return;
  const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b');b.textContent=c.immat;
  $('nvTexte').replaceChildren(n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):c.matiere+(c.prevu?` · ${c.prevu} balles`:''));
@@ -106,7 +123,7 @@ async function boucle(){if(enBoucle||!sonne||!sonPret())return;enBoucle=true;
  enBoucle=false;if(sonne&&sonPret())setTimeout(boucle,500)}
 // L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
 async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
-async function actualiser(){const fond=$('camions').hidden;if(fond&&($('travail').hidden||envoiEnCours))return;
+async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||envoiEnCours||(fond&&$('travail').hidden&&$('heures').hidden))return;
  try{const r=await lireListe();const a=await enAttente();if(r.liste){liste=r.liste;ecrire('liste',JSON.stringify(liste));const g=new Set(liste.map(cleCamion));for(const k in suivi)if(!g.has(k)&&!a[k])delete suivi[k];ecrire('suivi',JSON.stringify(suivi))}
   const l=dessiner(a),f=l.filter(c=>!c.balles).length;alertes();
   if(fond)return;
@@ -178,5 +195,12 @@ addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.targe
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;garderAllume();if(!$('travail').hidden&&!envoiEnCours)camera();actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reload();$('version').textContent=VERSION;
-configurer(ouvrirCamions);
+// Site, puis rôle, puis l'écran du rôle. Tout est mémorisé : un téléphone par agent.
+function demarrer(){const h=new URLSearchParams(location.hash.slice(1)),e=h.get('engin');if(e)history.replaceState(null,'',location.pathname);
+ if(!SITES.includes(site))return montrer('sites');if(!['cariste','pelle'].includes(role))return montrer('roles');
+ if(e)return ouvrirHeures(e);if(role==='pelle')return ouvrirHeures();
+ if(!jeton||!chat){montrer('');return demanderCle('Demandez le QR code à l’exploitation')}ouvrirCamions()}
+$('heuresChariot').onclick=()=>ouvrirHeures('',true);
+$('scanCle').onclick=()=>{$('debut').hidden=true;ouvrirHeures('',true)};
+configurer(demarrer,false);
 </script></body></html>
