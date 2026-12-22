@@ -13,6 +13,10 @@
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
 #libre{min-height:76px;font-size:22px}
 #camion{min-width:0}#camion b{display:block;font-size:26px}#camion span{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#travail{position:relative}#flash{position:fixed;inset:0;z-index:4;background:#ffd24a;opacity:0;pointer-events:none}#flash.on{animation:flash 1s ease-in-out 3}
+@keyframes flash{50%{opacity:.6}}@media(prefers-reduced-motion:reduce){#flash.on{animation:none}}
+#nouveau b{display:block;font-size:30px;white-space:nowrap}
+#nouveau{position:absolute;z-index:5;left:8px;right:8px;top:8px;min-height:76px;padding:8px;font-size:20px;background:#ffd24a;color:#101418}
 #vue{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}
 video{width:100%;height:100%;object-fit:contain}
 #message{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px)}
@@ -30,6 +34,7 @@ video{width:100%;height:100%;object-fit:contain}
 @media(orientation:landscape){#travail{display:grid;grid-template:auto auto 1fr/1fr 34%}#vue,#pave{grid-area:1/1/4/2}#noter{min-height:56px;font-size:20px}.haut{min-width:0}#boutons,.saisie #boutons{grid-template:1fr 1fr/1fr;grid-row:3;grid-column:2}#travail #photo,#travail #envoyer{font-size:clamp(20px,3.6vw,40px)}}
 </style></head><body>
 <form id="debut" hidden><label for="code">Clé du bot Telegram</label><input id="code" type="password" autocomplete="off"><p id="alerte" role="alert"></p><button class="bleu grand" id="valider">OK</button></form>
+<div id="flash"></div>
 <section id="sites" class="ecran" hidden><h1>Votre site</h1></section>
 <section id="camions" class="ecran" hidden>
  <div class="haut"><h1 id="nomSite"></h1><button class="gris" id="autreSite">Changer de site</button></div>
@@ -37,6 +42,7 @@ video{width:100%;height:100%;object-fit:contain}
  <button class="gris" id="libre">PHOTO SANS CAMION</button>
 </section>
 <main id="travail" class="ecran" hidden>
+ <button id="nouveau" role="alert" hidden></button>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
  <div id="vue"><video id="video" autoplay playsinline muted></video><div id="message" class="info" role="status"></div>
  <button class="gris" id="lumiere" hidden>Lumière</button><img id="mini" alt="Dernière photo" hidden><div id="eclair"></div></div>
@@ -65,12 +71,26 @@ function dessiner(attente={}){const l=liste.filter(c=>c.site===site).sort((a,b)=
   if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>ouvrirCamera(c);return b}));return l}
 async function enAttente(){const n={};for(const x of await db('readonly',s=>s.getAll()))if(x.cle)n[x.cle]=(n[x.cle]||0)+1;return n}
 async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
-async function actualiser(){if($('camions').hidden)return;
+// Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
+let son=null,minuteur;
+addEventListener('pointerdown',()=>{try{son=son||new AudioContext();if(son.state!=='running')son.resume()}catch{}});
+function alerter(c){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);
+ // Carillon montant de 3 notes, joué 3 fois en 3 s : fort, et différent d'un klaxon ou d'un bip de recul
+ try{if(son&&son.state==='running'){const z=son.createDynamicsCompressor();z.connect(son.destination);
+  for(let n=0;n<9;n++)for(const[h,v]of[[1,.8],[2,.35]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+Math.floor(n/3)+n%3*.17;o.type='triangle';o.frequency.value=[784,988,1319][n%3]*h;
+   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+(n%3===2?.55:.24));o.connect(g).connect(z);o.start(t);o.stop(t+.6)}}}catch{}
+ const f=$('flash');f.className='';void f.offsetWidth;f.className='on';
+ if(!$('travail').hidden){const b=document.createElement('b');b.textContent=c.immat;$('nouveau').replaceChildren('NOUVEAU CAMION',b);$('nouveau').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('nouveau').hidden=true,20000)}}
+$('nouveau').onclick=()=>$('retour').click();
+// L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
+async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
+async function actualiser(){const fond=$('camions').hidden;if(fond&&($('travail').hidden||envoiEnCours))return;
  try{const r=await lireListe();const a=await enAttente();if(r.liste){liste=r.liste;ecrire('liste',JSON.stringify(liste));const g=new Set(liste.map(cleCamion));for(const k in suivi)if(!g.has(k)&&!a[k])delete suivi[k];ecrire('suivi',JSON.stringify(suivi))}
-  const l=dessiner(a),k=l.map(cleCamion);if(vus&&k.some(x=>!vus.includes(x))&&navigator.vibrate)navigator.vibrate([300,150,300]);vus=k;
+  const l=dessiner(a),k=l.map(cleCamion),nv=vus&&l.find(c=>!c.balles&&!vus.includes(cleCamion(c)));vus=k;if(nv)alerter(nv);
+  if(fond)return;
   const f=l.filter(c=>!c.balles).length;await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
- }catch(e){if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
-function ouvrirCamions(){if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
+ }catch(e){if(fond)return;if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
+function ouvrirCamions(){$('nouveau').hidden=true;garderAllume();if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
 setInterval(()=>{if(!document.hidden)actualiser()},10000);
 // --- Caméra
 function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere+(c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera()}
@@ -134,7 +154,7 @@ $('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
  else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Balles pas encore transmises, réessayez'}`,'ko');
  else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else dire('Tout est envoyé','ok')};
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!$('travail').hidden&&!envoiEnCours)camera();else actualiser()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;garderAllume();if(!$('travail').hidden&&!envoiEnCours)camera();actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 configurer(ouvrirCamions);
