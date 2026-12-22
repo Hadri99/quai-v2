@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horamètre - Configuration</title><meta name="referrer" content="no-referrer"><link rel="icon" href="icone.png"><link rel="stylesheet" href="commun.css">
+<style>main{max-width:560px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:12px}h1{font-size:26px;margin:0}input{min-height:58px;font-size:20px}label{font-size:18px}button{min-height:60px;font-size:20px}
+#zoneQr{background:#fff;color:#101418;border-radius:12px;padding:16px;text-align:center}#zoneQr svg{width:min(100%,360px);height:auto}#zoneQr p{margin:4px 0}</style></head><body>
+<main><h1>Horamètre : configuration</h1>
+<label for="flux">Adresse secrète du flux Power Automate</label><input id="flux" type="password" autocomplete="off">
+<button class="gris" id="tester">1. TESTER LE FLUX</button><p id="info" class="info" role="status">Le test ajoute une ligne « TEST » dans Excel.</p>
+<label for="engin">Nom de l'engin</label><input id="engin" maxlength="40" placeholder="PELLE 1" autocomplete="off">
+<button class="bleu" id="creer">2. CRÉER LE QR CODE</button><div id="zoneQr" hidden></div></main>
+<script src="horametre.js"></script><script src="qrcode.js"></script>
+<script>
+function info(t,c=''){$('info').textContent=t;$('info').className='info '+c}
+$('flux').value=lire('h_config');
+function adresse(){const u=$('flux').value.trim();if(!fluxValide(u)){info('Adresse non valable : copiez l’URL HTTP du déclencheur Power Automate','ko');return''}ecrire('h_config',u);return u}
+$('tester').onclick=async()=>{const u=adresse();if(!u)return;$('tester').disabled=true;info('Test en cours…');
+ try{await transmettre(u,releve('TEST',1234.5));info('Le flux répond. Vérifiez la ligne TEST (1234,5) dans Excel, puis supprimez-la.','ok')}catch(e){info(e.message+". Regardez l'historique du flux dans Power Automate.",'ko')}$('tester').disabled=false};
+$('creer').onclick=()=>{const u=adresse(),n=$('engin').value.trim().replace(/\s+/g,' ').toUpperCase(),z=$('zoneQr');z.hidden=true;z.replaceChildren();if(!u)return;if(!n)return info("Saisissez le nom de l'engin",'ko');
+ const q=qrcode(0,'L');q.addData(new URL('horametre.html',location.href).href+'#'+new URLSearchParams({engin:n,flux:u}));q.make();z.innerHTML=q.createSvgTag({scalable:true,margin:8});
+ const b=document.createElement('p'),p=document.createElement('p');b.style.fontWeight=800;b.textContent=n;p.textContent="Scannez avec l'appareil photo du téléphone. Ce QR code contient l'adresse secrète : ne pas l'imprimer ni le diffuser.";z.append(b,p);z.hidden=false;info('QR code prêt pour '+n,'ok')};
+</script></body></html>
