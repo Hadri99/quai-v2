@@ -17,8 +17,8 @@ async function tg(methode,champs={},{cle=jeton,delai=240000}={}){
   else return j}
  return{ok:false,description:'Telegram occupé, réessayez'}}
 // La liste des camions est un message du bot, épinglé dans le groupe : aucune base de données
-const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles?[c.balles+' balles']:[])].join(' | ')).join('\n'):'(aucun)');
-const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b])=>({site,immat,matiere,heure,balles:parseInt(b)||0}));
+const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles||c.prevu?[c.balles?c.balles+' balles':'-']:[]),...(c.prevu?[c.prevu+' prévues']:[])].join(' | ')).join('\n'):'(aucun)');
+const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b,p])=>({site,immat,matiere,heure,balles:parseInt(b)||0,prevu:parseInt(p)||0}));
 const cleCamion=c=>[c.site,c.immat,c.matiere,c.heure].join('|');
 async function lireListe(){
  for(let i=0;i<2;i++){const avant=chat,j=await tg('getChat',{},{delai:15000});

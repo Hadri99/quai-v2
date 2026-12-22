@@ -61,7 +61,7 @@ async function compteur(){const n=await db('readonly',s=>s.count());$('envoyer')
 for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);vus=null;ouvrirCamions()};$('sites').append(b)}
 $('autreSite').onclick=()=>montrer('sites');
 function dessiner(attente={}){const l=liste.filter(c=>c.site===site).sort((a,b)=>!!a.balles-!!b.balles);
- $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=c.balles?'vert':'bleu';i.textContent=c.immat;m.textContent=c.matiere+(c.balles?` · ${c.balles} balles · ENVOYÉ`:'');b.append(i,m);
+ $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=c.balles?'vert':'bleu';i.textContent=c.immat;m.textContent=c.matiere+(c.balles?` · ${c.balles} balles · ENVOYÉ`:c.prevu?` · ${c.prevu} balles`:'');b.append(i,m);
   if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>ouvrirCamera(c);return b}));return l}
 async function enAttente(){const n={};for(const x of await db('readonly',s=>s.getAll()))if(x.cle)n[x.cle]=(n[x.cle]||0)+1;return n}
 async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
@@ -73,10 +73,10 @@ async function actualiser(){if($('camions').hidden)return;
 function ouvrirCamions(){if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
 setInterval(()=>{if(!document.hidden)actualiser()},10000);
 // --- Caméra
-function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere:site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera()}
+function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere+(c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera()}
 // --- Nombre de balles : enregistré à chaque chiffre, sans validation
 function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles:0;$('noter').textContent=n?`${n} BALLES`:'NOTER LES BALLES';$('noter').className=n?'vert':'gris';
- const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Nombre de balles ?';o.className=alerte&&!n?'ko':''}
+ const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Balles chargées ?';o.className=alerte&&!n?'ko':''}
 function ouvrirPave(alerte){neuf=true;$('travail').classList.add('saisie');$('vue').hidden=$('noter').hidden=true;$('pave').hidden=false;$('photo').textContent='RETOUR PHOTO';afficherBalles(alerte)}
 function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('noter').hidden=!camion;$('pave').hidden=true;$('photo').textContent='PRISE DE PHOTO';afficherBalles()}
 function chiffre(c){if(!camion||envoiEnCours)return;const k=cleCamion(camion),v=String(suiviDe(k).balles||'');let n=c===''?v.slice(0,-1):neuf?c:v+c;if(n.length>3)return;neuf=false;
@@ -115,18 +115,19 @@ $('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
  try{const t=await db('readonly',s=>s.getAll()),groupes=new Map();
   for(const x of t){const k=x.cle||'';if(k&&!suiviDe(k).balles&&liste.some(c=>cleCamion(c)===k)){oubli++;continue}if(!groupes.has(k))groupes.set(k,[]);groupes.get(k).push(x)}
   let i=0;
-  for(const[k,g]of groupes){const x0=g[0],bl=k&&suiviDe(k).balles,legende=[x0.site,x0.immat||'Sans camion',x0.matiere,bl&&bl+' balles'].filter(Boolean).join(' - ');
+  for(const[k,g]of groupes){const x0=g[0],bl=k&&suiviDe(k).balles,prevu=(liste.find(c=>cleCamion(c)===k)||{}).prevu,legende=[x0.site,x0.immat||'Sans camion',x0.matiere,bl&&bl+' balles'+(prevu&&prevu!==bl?` (prévu ${prevu})`:'')].filter(Boolean).join(' - ');
    for(let o=0;o<g.length&&!erreur&&!cle;o+=10){const lot=g.slice(o,o+10),nom=x=>`${x.immat||'photo'}_${x.id}.jpg`;i+=lot.length;dire(`Envoi ${i} / ${t.length-oubli}…`);let r;
     if(lot.length===1)r=await tg('sendDocument',{caption:legende,document:[lot[0].blob,nom(lot[0])]});
     else{const f={media:JSON.stringify(lot.map((x,n)=>({type:'document',media:'attach://p'+n,...(n===lot.length-1?{caption:legende}:{})})))};lot.forEach((x,n)=>f['p'+n]=[x.blob,nom(x)]);r=await tg('sendMediaGroup',f)}
     if(!r.ok){if(r.error_code===401||r.error_code===404)cle=true;else erreur=r.error_code?'Refus de Telegram : vérifiez le groupe':r.description;break}
-    await db('readwrite',s=>{let q;for(const x of lot)q=s.delete(x.id);return q});if(k)noterSuivi(k,{photos:suiviDe(k).photos+lot.length})}
+    await db('readwrite',s=>{let q;for(const x of lot)q=s.delete(x.id);return q});if(k)noterSuivi(k,{photos:suiviDe(k).photos+lot.length,legende:bl})}
    if(erreur||cle)break}
+  // La légende des photos donne déjà le nombre ; un message séparé ne part que s'il est corrigé ensuite.
   // Photos parties : le nombre de balles est inscrit dans la liste, la ligne passe au vert partout
   if(!erreur&&!cle)for(const[k,s]of Object.entries(suivi)){if(!s.aEnvoyer||!s.balles||!s.photos)continue;
    dire('Envoi du nombre de balles…');liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles}:c));ecrire('liste',JSON.stringify(liste));
    if(suiviDe(k).balles===s.balles)noterSuivi(k,{aEnvoyer:false});
-   const c=liste.find(c=>cleCamion(c)===k);if(c)await tg('sendMessage',{text:`CHARGÉ - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles\n${pluriel(s.photos)}`}).catch(()=>{})}
+   const c=liste.find(c=>cleCamion(c)===k);if(c&&s.legende!==s.balles)await tg('sendMessage',{text:`CORRECTION - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles`}).catch(()=>{})}
  }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Pas de réseau':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
  envoiEnCours=false;$('retour').disabled=false;const n=await compteur();
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
