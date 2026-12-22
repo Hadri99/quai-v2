@@ -11,7 +11,7 @@
 #liste button{min-height:120px;flex:none;padding:12px 18px;text-align:left}
 #liste b{display:block;font-size:36px;letter-spacing:1px}#liste span{font-size:24px;overflow-wrap:anywhere}
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
-#libre{min-height:76px;font-size:22px}
+#maj{min-height:76px;font-size:20px}small{color:#9aa5b0}#bas{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bas button{min-height:76px;font-size:19px;padding:6px}
 #camion{min-width:0}#camion b{display:block;font-size:26px}#camion span{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #travail{position:relative}#flash{position:fixed;inset:0;z-index:4;background:#ffd24a;opacity:0;pointer-events:none}#flash.on{animation:flash 1s ease-in-out 3}
 @keyframes flash{50%{opacity:.6}}@media(prefers-reduced-motion:reduce){#flash.on{animation:none}}
@@ -37,9 +37,9 @@ video{width:100%;height:100%;object-fit:contain}
 <div id="flash"></div>
 <section id="sites" class="ecran" hidden><h1>Votre site</h1></section>
 <section id="camions" class="ecran" hidden>
- <div class="haut"><h1 id="nomSite"></h1><button class="gris" id="autreSite">Changer de site</button></div>
+ <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">Changer de site</button></div>
  <p id="etat" class="info" role="status"></p><div id="liste"></div>
- <button class="gris" id="libre">PHOTO SANS CAMION</button>
+ <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button><div id="bas"><button class="gris" id="libre">PHOTO SANS CAMION</button><button class="ko" id="testSon">ACTIVER LE SON</button></div>
 </section>
 <main id="travail" class="ecran" hidden>
  <button id="nouveau" role="alert" hidden></button>
@@ -73,14 +73,19 @@ async function enAttente(){const n={};for(const x of await db('readonly',s=>s.ge
 async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
 // Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
 let son=null,minuteur;
-addEventListener('pointerdown',()=>{try{son=son||new AudioContext();if(son.state!=='running')son.resume()}catch{}});
-function alerter(c){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);
+function etatSon(){const ok=son&&son.state==='running';$('testSon').textContent=ok?'TESTER LE SON':'ACTIVER LE SON';$('testSon').className=ok?'gris':'ko'}
+async function activerSon(){try{if(!son){son=new AudioContext();son.onstatechange=etatSon}if(son.state!=='running')await son.resume()}catch{}etatSon()}
+// Sur téléphone, le navigateur n'autorise le son qu'une fois le doigt relevé
+for(const e of['pointerup','click','keydown'])addEventListener(e,activerSon);
+$('testSon').onclick=async()=>{await activerSon();sonner()};
+function alerter(c){sonner();
+ if(!$('travail').hidden){const b=document.createElement('b');b.textContent=c.immat;$('nouveau').replaceChildren('NOUVEAU CAMION',b);$('nouveau').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('nouveau').hidden=true,20000)}}
+function sonner(){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);
  // Carillon montant de 3 notes, joué 3 fois en 3 s : fort, et différent d'un klaxon ou d'un bip de recul
  try{if(son&&son.state==='running'){const z=son.createDynamicsCompressor();z.connect(son.destination);
   for(let n=0;n<9;n++)for(const[h,v]of[[1,.8],[2,.35]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+Math.floor(n/3)+n%3*.17;o.type='triangle';o.frequency.value=[784,988,1319][n%3]*h;
    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+(n%3===2?.55:.24));o.connect(g).connect(z);o.start(t);o.stop(t+.6)}}}catch{}
- const f=$('flash');f.className='';void f.offsetWidth;f.className='on';
- if(!$('travail').hidden){const b=document.createElement('b');b.textContent=c.immat;$('nouveau').replaceChildren('NOUVEAU CAMION',b);$('nouveau').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('nouveau').hidden=true,20000)}}
+ const f=$('flash');f.className='';void f.offsetWidth;f.className='on';}
 $('nouveau').onclick=()=>$('retour').click();
 // L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
 async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
@@ -91,7 +96,7 @@ async function actualiser(){const fond=$('camions').hidden;if(fond&&($('travail'
   const f=l.filter(c=>!c.balles).length;await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
  }catch(e){if(fond)return;if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
 function ouvrirCamions(){$('nouveau').hidden=true;garderAllume();if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
-setInterval(()=>{if(!document.hidden)actualiser()},10000);
+setInterval(actualiser,10000);
 // --- Caméra
 function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere+(c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera()}
 // --- Nombre de balles : enregistré à chaque chiffre, sans validation
@@ -156,6 +161,6 @@ $('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;garderAllume();if(!$('travail').hidden&&!envoiEnCours)camera();actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reload();$('version').textContent=VERSION;
 configurer(ouvrirCamions);
 </script></body></html>
