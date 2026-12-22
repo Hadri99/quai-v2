@@ -7,11 +7,10 @@ function hVoir(...ids){for(const e of['hScan','hValeur','hPave','hEnvoyer','hSca
 function ouvrirHeures(engin='',scan=false){montrer('heures');garderAllume();hSaisie='';hConfirmer=hCorrection=false;$('hRetour').textContent=role==='cariste'?'CAMIONS':'Changer';alertes();viderHeures();
  if(engin){hEngin=nomEngin(engin);return hAfficher()}hEngin='';scan?scanner():hAccueil()}
 $('hRetour').onclick=()=>{if(role!=='cariste')return montrer('sites');demarrer()};
-function hAttente(){const n=hFile().length;return n?`${n} relevé${n>1?'s':''} à transmettre`:''}
+function hAttente(){const n=hFile().length;return n?`${n} relevé${n>1?'s':''} à transmettre${lire('h_flux')?'':'. Scannez le QR code du responsable'}`:''}
 function hAccueil(){hEngin='';hVoir('hScanner');$('hScanner').className='bleu plein';$('hScanner').textContent="SCANNER L'ENGIN";$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');
  lire('h_flux')?hInfo(hAttente()||"Relevé d'heures",hAttente()?'ko':''):hInfo("Téléphone à relier : scannez d'abord le QR code du responsable",'ko')}
 function hAfficher(){
- if(!lire('h_flux'))return hAccueil();
  const d=hDernier();$('hTitre').textContent=hEngin;
  if(d&&d.date===hJour()&&!hCorrection){hVoir('hValeur','hEnvoyer','hScanner');$('hValeur').textContent=hNb(d.v)+' h';$('hEnvoyer').textContent='CORRIGER';$('hEnvoyer').className='gris';$('hEnvoyer').disabled=false;
   $('hScanner').className='bleu';$('hScanner').textContent='SCANNER UN AUTRE ENGIN';const a=hAttente();return hInfo(a?'Gardé sur le téléphone. '+a:'Relevé du jour enregistré',a?'ko':'ok')}
@@ -45,14 +44,17 @@ async function scanner(){arreterScan();const n=hBoucle;hVoir('hScan','hScanner')
  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   if(n!==hBoucle)return f.getTracks().forEach(t=>t.stop());hFlux=f;$('hVideo').srcObject=f}catch{if(n===hBoucle)hInfo('Caméra bloquée : autorisez-la dans le navigateur','ko');return}
  try{await chargerLecteur()}catch{if(n===hBoucle)hInfo('Pas de réseau, réessayez','ko');return}
+ let natif=null;try{if('BarcodeDetector'in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))natif=new BarcodeDetector({formats:['qr_code']})}catch{}
  const v=$('hVideo'),c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});let tour=0;
- while(n===hBoucle){if(v.videoWidth){const cote=Math.min(v.videoWidth,v.videoHeight),t=Math.min(cote,tour++%2?1000:600);c.width=c.height=t;g.drawImage(v,(v.videoWidth-cote)/2,(v.videoHeight-cote)/2,cote,cote,0,0,t,t);
+ while(n===hBoucle){if(v.videoWidth){
+   if(natif){try{const q=await natif.detect(v);if(n!==hBoucle)return;if(q[0]&&lireQr(q[0].rawValue))return}catch{natif=null}}
+   const cote=Math.min(v.videoWidth,v.videoHeight),t=Math.min(cote,tour++%2?1000:600);c.width=c.height=t;g.drawImage(v,(v.videoWidth-cote)/2,(v.videoHeight-cote)/2,cote,cote,0,0,t,t);
    const q=jsQR(g.getImageData(0,0,t,t).data,t,t,{inversionAttempts:'dontInvert'});if(q&&q.data&&n===hBoucle&&lireQr(q.data))return}
   await attendre(100)}}
 // N'accepte que les QR codes de cette app
 function lireQr(t){let h;try{const u=new URL(t);if(u.origin!==location.origin)throw 0;h=new URLSearchParams(u.hash.slice(1))}catch{hInfo('Ce QR code ne vient pas de l’app','ko');return false}
  const config=h.get('cle')||h.get('flux'),e=nomEngin(h.get('engin')||'');if(!config&&!e){hInfo('Ce QR code ne vient pas de l’app','ko');return false}
  arreterScan();if(navigator.vibrate)navigator.vibrate(80);
- if(config){montrer('');if(!proposerConfig(h,demarrer))demarrer();return true}
+ if(config){montrer('');enginAttendu=e;if(!proposerConfig(h,demarrer))demarrer();return true}
  hEngin=e;hSaisie='';hCorrection=hConfirmer=false;hAfficher();return true}
 $('hScanner').onclick=()=>{if($('hScan').hidden)return scanner();arreterScan();if(role==='cariste'&&!lire('h_flux')&&(!jeton||!chat))return demarrer();hAccueil()};

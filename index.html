@@ -196,11 +196,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;gard
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reload();$('version').textContent=VERSION;
 // Site, puis rôle, puis l'écran du rôle. Tout est mémorisé : un téléphone par agent.
-function demarrer(){const h=new URLSearchParams(location.hash.slice(1)),e=h.get('engin');if(e)history.replaceState(null,'',location.pathname);
+let enginAttendu='';
+function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('engin')){enginAttendu=h.get('engin');history.replaceState(null,'',location.pathname)}
  if(!SITES.includes(site))return montrer('sites');if(!['cariste','pelle'].includes(role))return montrer('roles');
- if(e)return ouvrirHeures(e);if(role==='pelle')return ouvrirHeures();
+ if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e)}if(role==='pelle')return ouvrirHeures();
  if(!jeton||!chat){montrer('');return demanderCle('Demandez le QR code à l’exploitation')}ouvrirCamions()}
 $('heuresChariot').onclick=()=>ouvrirHeures('',true);
 $('scanCle').onclick=()=>{$('debut').hidden=true;ouvrirHeures('',true)};
 configurer(demarrer,false);
+// QR code lu avec l'appareil photo du téléphone alors que l'app est déjà ouverte
+addEventListener('hashchange',()=>{if(location.hash.length>1&&!envoiEnCours)configurer(demarrer,false)});
 </script></body></html>
