@@ -27,6 +27,7 @@ video{width:100%;height:100%;object-fit:contain}
 #mini{position:absolute;right:8px;bottom:8px;width:84px;border:3px solid #fff;border-radius:8px}
 #eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#eclair.on{opacity:.9;transition:none}
 #noter{min-height:72px;font-size:26px}
+#photo svg{display:block;margin:auto;height:62%;max-width:80%}
 #pave{flex:1;min-height:0;display:grid;grid-template:minmax(56px,.9fr) repeat(4,1fr)/repeat(3,1fr);gap:8px}
 #pave output{grid-column:1/4;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:34px;font-weight:800}
 #pave output.ko{background:#a33a00;color:#fff;font-size:26px}
@@ -48,7 +49,7 @@ video{width:100%;height:100%;object-fit:contain}
  <div id="vue"><video id="video" autoplay playsinline muted></video><div id="message" class="info" role="status"></div>
  <button class="gris" id="lumiere" hidden>Lumière</button><img id="mini" alt="Dernière photo" hidden><div id="eclair"></div></div>
  <div id="pave" hidden></div><button class="gris" id="noter" hidden></button>
- <div id="boutons"><button class="bleu" id="photo">PRISE DE PHOTO</button><button class="vert" id="envoyer">ENVOYER</button></div>
+ <div id="boutons"><button class="bleu" id="photo" aria-label="Prise de photo"><svg viewBox="80 120 352 280" aria-hidden="true"><rect x="90" y="170" width="332" height="220" rx="36" fill="#fff"/><rect x="195" y="130" width="122" height="60" rx="10" fill="#fff"/><circle cx="256" cy="280" r="75" fill="#0b63d6"/><circle cx="256" cy="280" r="40" fill="#fff"/></svg></button><button class="vert" id="envoyer">ENVOYER</button></div>
 </main>
 <script src="commun.js"></script>
 <script>
@@ -58,7 +59,7 @@ try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
 // Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
 const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=>{suivi[k]={...suiviDe(k),...v};ecrire('suivi',JSON.stringify(suivi))};
 const pluriel=n=>n+(n>1?' photos':' photo');
-function montrer(id){for(const e of['sites','camions','travail'])$(e).hidden=e!==id;if(id==='sites'||!id){$('nouveau').hidden=true;$('flash').className=''}if(id!=='travail'){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null}}
+function montrer(id){for(const e of['sites','camions','travail'])$(e).hidden=e!==id;if(id==='sites'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail'){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null}}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
@@ -75,36 +76,34 @@ async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>
 // Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
 let son=null;
 function etatSon(){$('sonCoupe').hidden=!!son&&son.state==='running'}
-async function activerSon(){try{if(!son){son=new AudioContext();son.onstatechange=etatSon}if(son.state!=='running')await son.resume()}catch{}etatSon()}
+async function activerSon(){try{if(!son){son=new AudioContext();son.onstatechange=etatSon}if(son.state!=='running')await son.resume()}catch{}etatSon();boucle()}
 // Sur téléphone, le navigateur n'autorise le son qu'une fois le doigt relevé
 for(const e of['pointerup','click','keydown'])addEventListener(e,activerSon);
 // Alerte tant que le cariste n'a pas appuyé sur VU (ou ouvert le camion). Conservée si l'app est fermée puis rouverte.
-let sonnes=new Set(),aVoir=[];
+let aVoir=[];
 const lireAcquis=()=>{try{return JSON.parse(lire('acquis_'+site)||'null')}catch{return null}};
 function acquitter(cles){const ici=liste.filter(c=>c.site===site).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire('acquis_'+site,JSON.stringify(ici.filter(k=>a.has(k))));alertes()}
 function alertes(){const l=liste.filter(c=>c.site===site),a=lireAcquis();
  if(!a){ecrire('acquis_'+site,JSON.stringify(l.map(cleCamion)));aVoir=[]}else aVoir=l.filter(c=>!c.balles&&!a.includes(cleCamion(c)));
  const visible=aVoir.length>0&&!($('camions').hidden&&$('travail').hidden);$('nouveau').hidden=!visible;
- if(!visible){$('flash').className='';return}
+ sonne=visible;$('flash').className=visible?'on':'';if(!visible)return;
  const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b');b.textContent=c.immat;
  $('nvTexte').replaceChildren(n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):c.matiere+(c.prevu?` · ${c.prevu} balles`:''));
- const neufs=aVoir.filter(x=>!sonnes.has(cleCamion(x)));
- if(neufs.length){for(const x of neufs)sonnes.add(cleCamion(x));sonner(cleCamion(neufs[neufs.length-1]))}else if(!$('flash').className)$('flash').className='on'}
+ boucle()}
 addEventListener('storage',e=>{if(e.key==='acquis_'+site)alertes()});
 $('vu').onclick=()=>acquitter(aVoir.map(cleCamion));
-// Un seul carillon à la fois, même si l'app est ouverte dans plusieurs onglets du même appareil
-let finSon=0;
-async function premier(cle){if(Date.now()<finSon)return false;finSon=Date.now()+3500;if(!cle)return true;
- const f=()=>{const[k,t]=lire('dernierSon').split('@');if(k===cle&&Date.now()-t<60000)return false;ecrire('dernierSon',cle+'@'+Date.now());return true};
- return navigator.locks?navigator.locks.request('son',f):f()}
-async function carillon(cle){
- // Carillon montant de 3 notes, joué 3 fois en 3 s : fort, et différent d'un klaxon ou d'un bip de recul
- try{if(son&&son.state==='running'&&await premier(cle)){const z=son.createDynamicsCompressor();z.connect(son.destination);
-  for(let n=0;n<9;n++)for(const[h,v]of[[1,.8],[2,.35]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+Math.floor(n/3)+n%3*.17;o.type='triangle';o.frequency.value=[784,988,1319][n%3]*h;
-   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+(n%3===2?.5:.16));o.connect(g).connect(z);o.start(t);o.stop(t+.6)}}}catch{}
-}
-function sonner(cle){carillon(cle);if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);
- const f=$('flash');f.className='';void f.offsetWidth;f.className='on';}
+// Le carillon tourne tant qu'un camion n'est pas validé par VU. Un seul onglet sonne à la fois (verrou partagé).
+let sonne=false,enBoucle=false;
+function carillon(){const z=son.createDynamicsCompressor();z.connect(son.destination);
+ for(let n=0;n<9;n++)for(const[h,v]of[[1,.8],[2,.35]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+Math.floor(n/3)+n%3*.17;o.type='triangle';o.frequency.value=[784,988,1319][n%3]*h;
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+(n%3===2?.5:.16));o.connect(g).connect(z);o.start(t);o.stop(t+.6)}
+ return()=>z.disconnect()}
+const sonPret=()=>son&&son.state==='running';
+async function boucle(){if(enBoucle||!sonne||!sonPret())return;enBoucle=true;
+ const tourner=async()=>{while(sonne&&sonPret()){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);const couper=carillon();
+  for(const f=Date.now()+3600;sonne&&Date.now()<f;)await attendre(100);couper()}};
+ try{await(navigator.locks?navigator.locks.request('son',tourner):tourner())}catch{}
+ enBoucle=false;if(sonne&&sonPret())setTimeout(boucle,500)}
 // L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
 async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
 async function actualiser(){const fond=$('camions').hidden;if(fond&&($('travail').hidden||envoiEnCours))return;
@@ -118,10 +117,10 @@ setInterval(actualiser,10000);
 // --- Caméra
 function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere+(c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera();if(c)acquitter([cleCamion(c)]);else alertes()}
 // --- Nombre de balles : enregistré à chaque chiffre, sans validation
-function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles:0;$('noter').textContent=n?`${n} BALLES`:'NOTER LES BALLES';$('noter').className=n?'vert':'gris';
+function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles:0;$('noter').textContent=n?`${n} BALLES`:'NOMBRE DE BALLES';$('noter').className=n?'vert':'gris';
  const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Balles chargées ?';o.className=alerte&&!n?'ko':''}
-function ouvrirPave(alerte){neuf=true;$('travail').classList.add('saisie');$('vue').hidden=$('noter').hidden=true;$('pave').hidden=false;$('photo').textContent='RETOUR PHOTO';afficherBalles(alerte)}
-function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('noter').hidden=!camion;$('pave').hidden=true;$('photo').textContent='PRISE DE PHOTO';afficherBalles()}
+function ouvrirPave(alerte){neuf=true;$('travail').classList.add('saisie');$('vue').hidden=$('noter').hidden=true;$('pave').hidden=false;$('photo').setAttribute('aria-label','Retour à la caméra');afficherBalles(alerte)}
+function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('noter').hidden=!camion;$('pave').hidden=true;$('photo').setAttribute('aria-label','Prise de photo');afficherBalles()}
 function chiffre(c){if(!camion||envoiEnCours)return;const k=cleCamion(camion),v=String(suiviDe(k).balles||'');let n=c===''?v.slice(0,-1):neuf?c:v+c;if(n.length>3)return;neuf=false;
  noterSuivi(k,{balles:+n,aEnvoyer:+n>0});if(navigator.vibrate)navigator.vibrate(30);afficherBalles();compteur()}
 $('pave').append(document.createElement('output'));$('pave').firstChild.setAttribute('aria-live','polite');

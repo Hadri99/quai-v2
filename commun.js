@@ -66,7 +66,7 @@ function configurer(suite){
    tg('getChat',{chat_id:c},{cle:k,delai:20000}).then(j=>j.ok?question(j.result):$('alerte').textContent='QR code périmé').catch(()=>$('alerte').textContent='Pas de réseau, rescannez le QR code');return}}
  if(jeton&&chat){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v14';
+const VERSION='v15';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
