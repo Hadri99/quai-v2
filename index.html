@@ -10,6 +10,7 @@
 #liste{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}
 #liste button{min-height:120px;flex:none;padding:12px 18px;text-align:left}
 #liste b{display:block;font-size:36px;letter-spacing:1px}#liste span{font-size:24px;overflow-wrap:anywhere}
+#liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
 #libre{min-height:76px;font-size:22px}
 #camion{min-width:0}#camion b{display:block;font-size:26px}#camion span{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vue{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}
@@ -19,9 +20,14 @@ video{width:100%;height:100%;object-fit:contain}
 #lumiere{position:absolute;left:8px;bottom:8px;min-height:64px;padding:0 18px;font-size:18px}
 #mini{position:absolute;right:8px;bottom:8px;width:84px;border:3px solid #fff;border-radius:8px}
 #eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#eclair.on{opacity:.9;transition:none}
-#boutons{display:grid;grid-template:180px/1fr 1fr;gap:18px}
+#noter{min-height:72px;font-size:26px}
+#pave{flex:1;min-height:0;display:grid;grid-template:minmax(56px,.9fr) repeat(4,1fr)/repeat(3,1fr);gap:8px}
+#pave output{grid-column:1/4;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:34px;font-weight:800}
+#pave output.ko{background:#a33a00;color:#fff;font-size:26px}
+#pave button{background:#3a444f;font-size:38px;min-height:0}#pave #effacer{grid-column:2/4;font-size:24px}
+#boutons{display:grid;grid-template:150px/1fr 1fr;gap:18px}.saisie #boutons{grid-template-rows:96px}
 #photo,#envoyer{padding:6px;font-size:clamp(24px,7.4vw,40px);line-height:1.15}
-@media(orientation:landscape){#travail{display:grid;grid-template:auto 1fr/1fr 34%}#vue{grid-area:1/1/3/2}.haut{min-width:0}#boutons{grid-template:1fr 1fr/1fr}#travail #photo,#travail #envoyer{font-size:clamp(20px,3.6vw,40px)}}
+@media(orientation:landscape){#travail{display:grid;grid-template:auto auto 1fr/1fr 34%}#vue,#pave{grid-area:1/1/4/2}#noter{min-height:56px;font-size:20px}.haut{min-width:0}#boutons,.saisie #boutons{grid-template:1fr 1fr/1fr;grid-row:3;grid-column:2}#travail #photo,#travail #envoyer{font-size:clamp(20px,3.6vw,40px)}}
 </style></head><body>
 <form id="debut" hidden><label for="code">Clé du bot Telegram</label><input id="code" type="password" autocomplete="off"><p id="alerte" role="alert"></p><button class="bleu grand" id="valider">OK</button></form>
 <section id="sites" class="ecran" hidden><h1>Votre site</h1></section>
@@ -34,33 +40,50 @@ video{width:100%;height:100%;object-fit:contain}
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
  <div id="vue"><video id="video" autoplay playsinline muted></video><div id="message" class="info" role="status"></div>
  <button class="gris" id="lumiere" hidden>Lumière</button><img id="mini" alt="Dernière photo" hidden><div id="eclair"></div></div>
+ <div id="pave" hidden></div><button class="gris" id="noter" hidden></button>
  <div id="boutons"><button class="bleu" id="photo">PRISE DE PHOTO</button><button class="vert" id="envoyer">ENVOYER</button></div>
 </main>
 <script src="commun.js"></script>
 <script>
-let site=lire('site'),liste=[],camion=null,flux=null,occupe=false,envoiEnCours=false,miniUrl='',lampe=false,vus=null;
+let site=lire('site'),liste=[],camion=null,flux=null,occupe=false,envoiEnCours=false,miniUrl='',lampe=false,vus=null,neuf=true,suivi={};
 try{liste=JSON.parse(lire('liste')||'[]')}catch{}
+try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
+// Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
+const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=>{suivi[k]={...suiviDe(k),...v};ecrire('suivi',JSON.stringify(suivi))};
 const pluriel=n=>n+(n>1?' photos':' photo');
 function montrer(id){for(const e of['sites','camions','travail'])$(e).hidden=e!==id;if(id!=='travail'){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null}}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
 function dire(t,c=''){$('message').textContent=t;$('message').className='info '+c}
-async function compteur(){const n=await db('readonly',s=>s.count());$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=!n||envoiEnCours;return n}
+async function compteur(){const n=await db('readonly',s=>s.count());$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
 // --- Site et camions
 for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);vus=null;ouvrirCamions()};$('sites').append(b)}
 $('autreSite').onclick=()=>montrer('sites');
-function dessiner(){const l=liste.filter(c=>c.site===site);$('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span');b.className='bleu';i.textContent=c.immat;m.textContent=c.matiere;b.append(i,m);b.onclick=()=>ouvrirCamera(c);return b}));return l}
+function dessiner(attente={}){const l=liste.filter(c=>c.site===site).sort((a,b)=>!!a.balles-!!b.balles);
+ $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=c.balles?'vert':'bleu';i.textContent=c.immat;m.textContent=c.matiere+(c.balles?` · ${c.balles} balles · ENVOYÉ`:'');b.append(i,m);
+  if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>ouvrirCamera(c);return b}));return l}
+async function enAttente(){const n={};for(const x of await db('readonly',s=>s.getAll()))if(x.cle)n[x.cle]=(n[x.cle]||0)+1;return n}
 async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
 async function actualiser(){if($('camions').hidden)return;
- try{const r=await lireListe();if(r.liste){liste=r.liste;ecrire('liste',JSON.stringify(liste))}
-  const l=dessiner(),k=l.map(cleCamion);if(vus&&k.some(x=>!vus.includes(x))&&navigator.vibrate)navigator.vibrate([300,150,300]);vus=k;
-  await etat(l.length?`${l.length} camion${l.length>1?'s':''} à charger`:'Aucun camion à charger')
+ try{const r=await lireListe();const a=await enAttente();if(r.liste){liste=r.liste;ecrire('liste',JSON.stringify(liste));const g=new Set(liste.map(cleCamion));for(const k in suivi)if(!g.has(k)&&!a[k])delete suivi[k];ecrire('suivi',JSON.stringify(suivi))}
+  const l=dessiner(a),k=l.map(cleCamion);if(vus&&k.some(x=>!vus.includes(x))&&navigator.vibrate)navigator.vibrate([300,150,300]);vus=k;
+  const f=l.filter(c=>!c.balles).length;await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
  }catch(e){if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
-function ouvrirCamions(){if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;dessiner();etat('Mise à jour…');actualiser()}
-setInterval(()=>{if(!document.hidden)actualiser()},30000);
+function ouvrirCamions(){if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
+setInterval(()=>{if(!document.hidden)actualiser()},10000);
 // --- Caméra
-function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere:site;$('mini').hidden=true;montrer('travail');camera()}
+function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere:site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera()}
+// --- Nombre de balles : enregistré à chaque chiffre, sans validation
+function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles:0;$('noter').textContent=n?`${n} BALLES`:'NOTER LES BALLES';$('noter').className=n?'vert':'gris';
+ const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Nombre de balles ?';o.className=alerte&&!n?'ko':''}
+function ouvrirPave(alerte){neuf=true;$('travail').classList.add('saisie');$('vue').hidden=$('noter').hidden=true;$('pave').hidden=false;$('photo').textContent='RETOUR PHOTO';afficherBalles(alerte)}
+function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('noter').hidden=!camion;$('pave').hidden=true;$('photo').textContent='PRISE DE PHOTO';afficherBalles()}
+function chiffre(c){if(!camion||envoiEnCours)return;const k=cleCamion(camion),v=String(suiviDe(k).balles||'');let n=c===''?v.slice(0,-1):neuf?c:v+c;if(n.length>3)return;neuf=false;
+ noterSuivi(k,{balles:+n,aEnvoyer:+n>0});if(navigator.vibrate)navigator.vibrate(30);afficherBalles();compteur()}
+$('pave').append(document.createElement('output'));$('pave').firstChild.setAttribute('aria-live','polite');
+for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.id='effacer';b.onclick=()=>chiffre(c);$('pave').append(b)}
+$('noter').onclick=()=>ouvrirPave();
 $('libre').onclick=()=>ouvrirCamera(null);
 $('retour').onclick=()=>{if(!envoiEnCours&&!occupe)ouvrirCamions()};
 async function camera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;lampe=false;dire('Caméra…');
@@ -70,7 +93,7 @@ async function camera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;
   const n=await compteur();dire(n?pluriel(n)+' à envoyer':'Prêt')
  }catch{compteur().catch(()=>{});dire('Caméra bloquée : autorisez-la dans le navigateur','ko')}}
 $('lumiere').onclick=async()=>{try{await flux.getVideoTracks()[0].applyConstraints({advanced:[{torch:!lampe}]});lampe=!lampe}catch{}};
-$('photo').onclick=async()=>{const v=$('video');if(occupe)return;if(!flux||!v.videoWidth){dire('Caméra pas prête','ko');return}
+$('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$('video');if(occupe)return;if(!flux||!v.videoWidth){dire('Caméra pas prête','ko');return}
  occupe=true;
  try{const d=new Date(),p=x=>String(x).padStart(2,'0'),w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035);
   const c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d');g.drawImage(v,0,0);
@@ -79,26 +102,36 @@ $('photo').onclick=async()=>{const v=$('video');if(occupe)return;if(!flux||!v.vi
   g.fillText([d.toLocaleString('fr-FR'),site,...(camion?[camion.immat,camion.matiere]:[])].join('   '),b*.4,h+b/2,w-b*.8);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!blob)throw 0;
   const id=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')}`;
-  await db('readwrite',s=>s.add({id,blob,site,immat:camion?camion.immat:'',matiere:camion?camion.matiere:''}));
+  await db('readwrite',s=>s.add({id,blob,site,cle:camion?cleCamion(camion):'',immat:camion?camion.immat:'',matiere:camion?camion.matiere:''}));
   if(miniUrl)URL.revokeObjectURL(miniUrl);miniUrl=URL.createObjectURL(blob);$('mini').src=miniUrl;$('mini').hidden=false;
   if(navigator.vibrate)navigator.vibrate(80);const n=await compteur();if(!envoiEnCours)dire(pluriel(n)+' à envoyer')
  }catch{dire('Photo NON enregistrée, recommencez','ko')}finally{occupe=false}};
 // --- Envoi : lots de 10 par camion, en fichiers pour garder la qualité
-$('envoyer').onclick=async()=>{if(envoiEnCours)return;envoiEnCours=true;$('envoyer').disabled=true;$('retour').disabled=true;let erreur='',cle=false;
+$('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
+ if(camion){const k=cleCamion(camion),s=suiviDe(k),n=(await enAttente())[k]||0;
+  if(n&&!s.balles)return ouvrirPave(true);
+  if(s.aEnvoyer&&!n&&!s.photos){fermerPave();return dire('Prenez au moins une photo','ko')}}
+ if(envoiEnCours)return;fermerPave();envoiEnCours=true;let oubli=0;$('envoyer').disabled=true;$('retour').disabled=true;let erreur='',cle=false;
  try{const t=await db('readonly',s=>s.getAll()),groupes=new Map();
-  for(const x of t){const k=[x.site,x.immat,x.matiere].join('|');if(!groupes.has(k))groupes.set(k,[]);groupes.get(k).push(x)}
+  for(const x of t){const k=x.cle||'';if(k&&!suiviDe(k).balles&&liste.some(c=>cleCamion(c)===k)){oubli++;continue}if(!groupes.has(k))groupes.set(k,[]);groupes.get(k).push(x)}
   let i=0;
-  for(const g of groupes.values()){const x0=g[0],legende=[x0.site,x0.immat||'Sans camion',x0.matiere].filter(Boolean).join(' - ');
-   for(let o=0;o<g.length&&!erreur&&!cle;o+=10){const lot=g.slice(o,o+10),nom=x=>`${x.immat||'photo'}_${x.id}.jpg`;i+=lot.length;dire(`Envoi ${i} / ${t.length}…`);let r;
+  for(const[k,g]of groupes){const x0=g[0],bl=k&&suiviDe(k).balles,legende=[x0.site,x0.immat||'Sans camion',x0.matiere,bl&&bl+' balles'].filter(Boolean).join(' - ');
+   for(let o=0;o<g.length&&!erreur&&!cle;o+=10){const lot=g.slice(o,o+10),nom=x=>`${x.immat||'photo'}_${x.id}.jpg`;i+=lot.length;dire(`Envoi ${i} / ${t.length-oubli}…`);let r;
     if(lot.length===1)r=await tg('sendDocument',{caption:legende,document:[lot[0].blob,nom(lot[0])]});
     else{const f={media:JSON.stringify(lot.map((x,n)=>({type:'document',media:'attach://p'+n,...(n===lot.length-1?{caption:legende}:{})})))};lot.forEach((x,n)=>f['p'+n]=[x.blob,nom(x)]);r=await tg('sendMediaGroup',f)}
     if(!r.ok){if(r.error_code===401||r.error_code===404)cle=true;else erreur=r.error_code?'Refus de Telegram : vérifiez le groupe':r.description;break}
-    await db('readwrite',s=>{let q;for(const x of lot)q=s.delete(x.id);return q})}
+    await db('readwrite',s=>{let q;for(const x of lot)q=s.delete(x.id);return q});if(k)noterSuivi(k,{photos:suiviDe(k).photos+lot.length})}
    if(erreur||cle)break}
- }catch{erreur='Pas de réseau'}
+  // Photos parties : le nombre de balles est inscrit dans la liste, la ligne passe au vert partout
+  if(!erreur&&!cle)for(const[k,s]of Object.entries(suivi)){if(!s.aEnvoyer||!s.balles||!s.photos)continue;
+   dire('Envoi du nombre de balles…');liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles}:c));ecrire('liste',JSON.stringify(liste));
+   if(suiviDe(k).balles===s.balles)noterSuivi(k,{aEnvoyer:false});
+   const c=liste.find(c=>cleCamion(c)===k);if(c)await tg('sendMessage',{text:`CHARGÉ - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles\n${pluriel(s.photos)}`}).catch(()=>{})}
+ }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Pas de réseau':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
  envoiEnCours=false;$('retour').disabled=false;const n=await compteur();
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
- else if(!n)dire('Tout est envoyé','ok');else dire(erreur?`${erreur}. ${pluriel(n)} en attente`:pluriel(n)+' à envoyer',erreur?'ko':'')};
+ else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Balles pas encore transmises, réessayez'}`,'ko');
+ else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else dire('Tout est envoyé','ok')};
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!$('travail').hidden&&!envoiEnCours)camera();else actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});

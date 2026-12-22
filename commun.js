@@ -1,5 +1,5 @@
 // Partagé par l'app caristes (index.html) et la page exploitation (exploitation.html)
-const $=id=>document.getElementById(id), API='https://api.telegram.org/bot', SITES=['BRAILLE','LUSSAC'], TITRE='CAMIONS À CHARGER';
+const $=id=>document.getElementById(id), API='https://api.telegram.org/bot', SITES=['BRAILLE','LUSSAC'], MATIERES=['Carton','Plastique'], TITRE='CAMIONS À CHARGER';
 const lire=k=>{try{return localStorage.getItem(k)||''}catch{return''}}, ecrire=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 let jeton=lire('jeton'), chat=lire('chat');
@@ -17,8 +17,8 @@ async function tg(methode,champs={},{cle=jeton,delai=240000}={}){
   else return j}
  return{ok:false,description:'Telegram occupé, réessayez'}}
 // La liste des camions est un message du bot, épinglé dans le groupe : aucune base de données
-const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure].join(' | ')).join('\n'):'(aucun)');
-const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length===4&&SITES.includes(x[0])).map(([site,immat,matiere,heure])=>({site,immat,matiere,heure}));
+const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles?[c.balles+' balles']:[])].join(' | ')).join('\n'):'(aucun)');
+const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b])=>({site,immat,matiere,heure,balles:parseInt(b)||0}));
 const cleCamion=c=>[c.site,c.immat,c.matiere,c.heure].join('|');
 async function lireListe(){
  for(let i=0;i<2;i++){const avant=chat,j=await tg('getChat',{},{delai:15000});
@@ -28,6 +28,23 @@ async function lireListe(){
   if(j.result.type==='group')await tg('sendChatAction',{action:'typing'},{delai:15000});
   if(chat===avant)break}
  return{id:0,liste:null}}
+// Modifie la liste partagée. f doit donner le même résultat si on la rejoue : on relit après écriture,
+// et on recommence si un autre appareil a écrit au même moment.
+async function modifierListe(f,secours){
+ for(let i=0;i<6;i++){const r=await lireListe();
+  if(!r.liste&&!secours)throw Error('Liste des camions introuvable');
+  const l=f(r.liste||secours),texte=enTexte(l);
+  if(r.liste&&enTexte(r.liste)===texte)return l;
+  if(texte.length>4000)throw Error('Liste pleine : retirez des camions chargés');
+  let ecrit=false;
+  if(r.id){const j=await tg('editMessageText',{message_id:r.id,text:texte});ecrit=j.ok&&i<4}
+  if(!ecrit){if(!secours)throw Error('Refus de Telegram');
+   const n=await tg('sendMessage',{text:texte,disable_notification:'true'});if(!n.ok)throw Error('Refus de Telegram : vérifiez le groupe');
+   const p=await tg('pinChatMessage',{message_id:n.result.message_id,disable_notification:'true'});
+   if(!p.ok){await tg('deleteMessage',{message_id:n.result.message_id});throw Error('Nommez le bot administrateur du groupe, avec le droit « Épingler des messages »')}
+   if(r.id)await tg('unpinChatMessage',{message_id:r.id})}
+  await attendre(700+Math.random()*600)}
+ throw Error(secours?'Liste non visible : désépinglez les autres messages du groupe':'Liste occupée, réessayez')}
 // --- Première configuration : clé collée, ou lien du QR code
 let trouve=null;
 const question=g=>{trouve=g;$('alerte').textContent=`Utiliser le groupe « ${g.title} » ?`;$('valider').textContent='OUI, CE GROUPE'};
