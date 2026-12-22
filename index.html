@@ -11,7 +11,7 @@
 #liste button{min-height:120px;flex:none;padding:12px 18px;text-align:left}
 #liste b{display:block;font-size:36px;letter-spacing:1px}#liste span{font-size:24px;overflow-wrap:anywhere}
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
-#maj{min-height:76px;font-size:20px}small{color:#9aa5b0}#bas{display:grid;grid-template-columns:1fr 1fr;gap:12px}#bas button{min-height:76px;font-size:19px;padding:6px}
+#maj{min-height:76px;font-size:20px}small{color:#9aa5b0}
 #camion{min-width:0}#camion b{display:block;font-size:26px}#camion span{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #travail{position:relative}#flash{position:fixed;inset:0;z-index:4;background:#ffd24a;opacity:0;pointer-events:none}
 #flash.on{animation:flash 1s ease-in-out 3,flash2 2s ease-in-out 3s infinite}
@@ -40,8 +40,8 @@ video{width:100%;height:100%;object-fit:contain}
 <section id="sites" class="ecran" hidden><h1>Votre site</h1></section>
 <section id="camions" class="ecran" hidden>
  <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">Changer de site</button></div>
- <p id="etat" class="info" role="status"></p><div id="liste"></div>
- <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button><div id="bas"><button class="gris" id="libre">PHOTO SANS CAMION</button><button class="ko" id="testSon">ACTIVER LE SON</button></div>
+ <p id="etat" class="info" role="status"></p><p id="sonCoupe" class="info ko">Son coupé : touchez l'écran</p><div id="liste"></div>
+ <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button>
 </section>
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
@@ -74,11 +74,10 @@ async function enAttente(){const n={};for(const x of await db('readonly',s=>s.ge
 async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
 // Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
 let son=null;
-function etatSon(){const ok=son&&son.state==='running';$('testSon').textContent=ok?'TESTER LE SON':'ACTIVER LE SON';$('testSon').className=ok?'gris':'ko'}
+function etatSon(){$('sonCoupe').hidden=!!son&&son.state==='running'}
 async function activerSon(){try{if(!son){son=new AudioContext();son.onstatechange=etatSon}if(son.state!=='running')await son.resume()}catch{}etatSon()}
 // Sur téléphone, le navigateur n'autorise le son qu'une fois le doigt relevé
 for(const e of['pointerup','click','keydown'])addEventListener(e,activerSon);
-$('testSon').onclick=async()=>{await activerSon();sonner();setTimeout(()=>{if(!aVoir.length)$('flash').className=''},3000)};
 // Alerte tant que le cariste n'a pas appuyé sur VU (ou ouvert le camion). Conservée si l'app est fermée puis rouverte.
 let sonnes=new Set(),aVoir=[];
 const lireAcquis=()=>{try{return JSON.parse(lire('acquis_'+site)||'null')}catch{return null}};
@@ -128,7 +127,6 @@ function chiffre(c){if(!camion||envoiEnCours)return;const k=cleCamion(camion),v=
 $('pave').append(document.createElement('output'));$('pave').firstChild.setAttribute('aria-live','polite');
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.id='effacer';b.onclick=()=>chiffre(c);$('pave').append(b)}
 $('noter').onclick=()=>ouvrirPave();
-$('libre').onclick=()=>ouvrirCamera(null);
 $('retour').onclick=()=>{if(!envoiEnCours&&!occupe)ouvrirCamions()};
 async function camera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;lampe=false;dire('Caméra…');
  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}});
