@@ -10,14 +10,14 @@ textarea{width:100%;min-height:150px;padding:12px;border:0;border-radius:14px;fo
 <h2>1. Le flux</h2><label for="flux">Adresse secrète du flux Power Automate</label><input id="flux" type="password" autocomplete="off">
 <button class="gris" id="tester">TESTER LE FLUX</button><p id="info" class="info" role="status">Le test ajoute une ligne « TEST » dans Excel.</p>
 <h2>2. Les étiquettes des engins (à imprimer et coller)</h2><label for="engins">Un engin par ligne</label><textarea id="engins" placeholder="PELLE 1&#10;PELLE 2&#10;CHARIOT 1"></textarea>
-<button class="bleu" id="creer">CRÉER LES ÉTIQUETTES</button><div id="etiquettes"></div><button class="vert" id="imprimer" hidden>IMPRIMER</button>
+<button class="bleu" id="creer">METTRE À JOUR LES ÉTIQUETTES</button><div id="etiquettes"></div><button class="vert" id="imprimer" hidden>IMPRIMER</button>
 <h2>3. Relier un téléphone</h2><p class="info">Téléphone de cariste : utilisez « Ajouter un téléphone » sur la page exploitation. Téléphone de pelle : bouton ci-dessous.</p>
 <button class="gris" id="tel">QR CODE TÉLÉPHONE PELLE</button><div id="zoneQr" hidden></div></main>
 <script src="commun.js"></script><script src="qrcode.js"></script>
 <script>
 const base=new URL('./',location.href).href,svg=(p,n)=>{const q=qrcode(0,n);q.addData(base+'#'+new URLSearchParams(p));q.make();return q.createSvgTag({scalable:true,margin:8})};
 function info(t,c=''){$('info').textContent=t;$('info').className='info '+c}
-$('flux').value=lire('h_config');$('engins').value=lire('h_engins');
+$('flux').value=lire('h_config');$('engins').value=lire('h_engins')||'PELLE 1\nCHARIOT 1\nCHARIOT 2';
 function adresse(){const u=$('flux').value.trim();if(!fluxValide(u)){info('Adresse non valable : copiez l’URL HTTP du déclencheur Power Automate','ko');$('info').scrollIntoView({block:'center'});return''}ecrire('h_config',u);return u}
 $('flux').onchange=()=>{if(fluxValide($('flux').value.trim()))adresse()};
 $('tester').onclick=async()=>{const u=adresse();if(!u)return;$('tester').disabled=true;info('Test en cours…');
@@ -25,6 +25,8 @@ $('tester').onclick=async()=>{const u=adresse();if(!u)return;$('tester').disable
 $('creer').onclick=()=>{const l=[...new Set($('engins').value.split('\n').map(x=>x.replace(/\s+/g,' ').trim().toUpperCase().slice(0,40)).filter(Boolean))];$('engins').value=l.join('\n');ecrire('h_engins',l.join('\n'));
  $('etiquettes').replaceChildren(...l.map(n=>{const d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span');d.className='et';d.innerHTML=svg({engin:n},'M');b.textContent=n;t.textContent="Relevé d'heures : à scanner dans l'app";d.append(b,t);return d}));$('imprimer').hidden=!l.length};
 $('imprimer').onclick=()=>print();
+// Les étiquettes s'affichent dès l'ouverture
+$('creer').click();
 $('tel').onclick=()=>{const u=adresse(),z=$('zoneQr');if(!u)return;if(!z.hidden){z.hidden=true;z.replaceChildren();return}z.innerHTML=svg({flux:u},'L');const p=document.createElement('p');p.textContent="Contient l'adresse secrète : ne pas l'imprimer ni le diffuser.";z.append(p);z.hidden=false};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
