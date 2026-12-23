@@ -15,7 +15,7 @@ function hAfficher(){
  if(d&&hFait){hVoir('hValeur','hEnvoyer','hScanner');$('hValeur').textContent=hNb(d.v)+' h';$('hEnvoyer').textContent='NOUVEAU RELEVÉ';$('hEnvoyer').className='gris';$('hEnvoyer').disabled=false;
   $('hScanner').className='bleu';$('hScanner').textContent='SCANNER UN AUTRE ENGIN';const a=hAttente();return hInfo(a?'Gardé sur le téléphone. '+a:`Relevé enregistré à ${d.heure}`,a?'ko':'ok')}
  hVoir('hValeur','hPave','hEnvoyer');$('hEnvoyer').className='vert';
- if(!hConfirmer)hInfo(d?`Dernier relevé : ${hNb(d.v)} h (${d.date===hJour()?"aujourd'hui":d.date.slice(8)+'/'+d.date.slice(5,7)}${d.heure?' à '+d.heure:''})`:'Tapez les heures du compteur');
+ if(!hConfirmer)hInfo(d?`Dernier sur ce téléphone : ${hNb(d.v)} h (${d.date===hJour()?"aujourd'hui":d.date.slice(8)+'/'+d.date.slice(5,7)}${d.heure?' à '+d.heure:''})`:'Tapez les heures du compteur');
  $('hValeur').textContent=hSaisie?hSaisie+' h':'Heures ?';$('hEnvoyer').textContent=hConfirmer?'CONFIRMER':'ENVOYER';$('hEnvoyer').disabled=!hSaisie}
 function hTaper(c){hConfirmer=false;
  if(!c)hSaisie=hSaisie.slice(0,-1);else if(c===','){if(hSaisie&&!hSaisie.includes(','))hSaisie+=','}
@@ -37,6 +37,8 @@ async function viderHeures(){if(hEnvoi||!lire('h_flux')||!hFile().length)return;
  try{await(navigator.locks?navigator.locks.request('horametre',suite):suite())}catch{}hEnvoi=false;
  if(!$('heures').hidden&&$('hScan').hidden&&$('hPave').hidden)hEngin?hAfficher():hAccueil()}
 addEventListener('online',viderHeures);setInterval(viderHeures,60000);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(hFlux){arreterScan();hAccueil()}}else viderHeures()});
+// Oublie une fois les relevés d'essai mémorisés sur le téléphone (les relevés à transmettre, dans h_file, sont gardés)
+if(!lire('h_raz1')){try{for(const k of Object.keys(localStorage))if(k.startsWith('h_dernier_'))localStorage.removeItem(k)}catch{}ecrire('h_raz1','1')}
 // --- Lecture du QR code par la caméra
 function arreterScan(){hBoucle++;if(hFlux)hFlux.getTracks().forEach(t=>t.stop());hFlux=null}
 let lecteur;const chargerLecteur=()=>lecteur=lecteur||new Promise((ok,ko)=>{const s=document.createElement('script');s.src='jsQR.js';s.onload=ok;s.onerror=()=>{lecteur=null;ko(Error())};document.head.append(s)});
