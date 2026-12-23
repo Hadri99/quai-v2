@@ -4,11 +4,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone.png"><link rel="stylesheet" href="commun.css">
 <style>
 .ecran{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-#roles .gris{min-height:76px!important;font-size:22px!important}.ico{display:block;margin:auto;height:52px;width:auto;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}#hScanner .ico,#hGnr .ico{height:min(150px,20vh)}#bas{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}#bas button{min-height:80px;font-size:20px;padding:6px}.orange{background:#8a4b00}
+#roles .gris{min-height:76px!important;font-size:22px!important}.ico{display:block;margin:auto;height:52px;width:auto;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}#hScanner .ico{height:min(110px,16vh)}#heuresChariot{min-height:84px;flex:none}.orange{background:#8a4b00}
 #hScan{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}#hScan video{object-fit:cover}#hScan div{position:absolute;inset:0;margin:auto;width:min(70%,300px);aspect-ratio:1;border:5px solid #ffd24a;border-radius:20px}
-#hValeur{display:flex;align-items:center;justify-content:center;min-height:68px;border-radius:12px;background:#fff;color:#101418;font-size:40px;font-weight:800}#hValeur[hidden]{display:none}
+#heuresChariot{font-size:22px}#hValeur{display:flex;align-items:center;justify-content:center;min-height:68px;border-radius:12px;background:#fff;color:#101418;font-size:40px;font-weight:800}#hValeur[hidden]{display:none}
 #hPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#hPave button{background:#3a444f;font-size:38px;min-height:0}#hPave .eff{font-size:18px}
-#hEnvoyer{min-height:88px;font-size:30px}#hScanner{min-height:96px;font-size:26px}#hScanner.plein,#hGnr{flex:1;max-height:320px;font-size:38px}
+#hEnvoyer{min-height:88px;font-size:30px}#hScanner{min-height:96px;font-size:26px}#hActions{display:flex;gap:12px}#hActions #hEnvoyer{flex:2}#hPrec{flex:1;font-size:20px;padding:0 8px}#hActions:not(:has(>:not([hidden]))){display:none}.duo{display:flex;gap:24px;justify-content:center;margin-bottom:14px}.duo .ico{margin:0}#heuresChariot .duo{margin:0;gap:40px}#hScanner.plein{flex:1;max-height:320px;font-size:38px}
 #sites,#roles{justify-content:center}#sites button,#roles button{min-height:200px;font-size:44px}#sites h1,#roles h1{font-size:28px;text-align:center;margin:0}
 .haut{display:flex;gap:10px;align-items:center;justify-content:space-between}.haut h1{font-size:30px;margin:0}
 .haut button{min-height:64px;padding:0 18px;font-size:19px;flex:none}
@@ -50,13 +50,13 @@ video{width:100%;height:100%;object-fit:contain}
  <p id="hInfo" class="info" role="status"></p>
  <div id="hScan" hidden><video id="hVideo" autoplay playsinline muted></video><div></div></div>
  <output id="hValeur" hidden></output><div id="hPave" hidden></div>
- <button class="vert" id="hEnvoyer" hidden></button><button class="bleu" id="hScanner" hidden></button><button class="orange plein" id="hGnr" hidden>PLEIN GNR</button>
+ <div id="hActions"><button class="gris" id="hPrec" hidden>RETOUR</button><button class="vert" id="hEnvoyer" hidden></button></div><button class="bleu" id="hScanner" hidden></button>
 </section>
 <section id="camions" class="ecran" hidden>
  <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">Changer</button></div>
  <p id="etat" class="info" role="status"></p><p id="sonCoupe" class="info ko">Son coupé : touchez l'écran</p><div id="liste"></div>
  <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button>
- <div id="bas"><button class="gris" id="heuresChariot">HEURES DU CHARIOT</button><button class="orange" id="gnrChariot">PLEIN GNR</button></div>
+ <button class="gris" id="heuresChariot"></button>
 </section>
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
@@ -129,7 +129,7 @@ async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||
   if(fond)return;
   await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
  }catch(e){if(fond)return;if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
-function ouvrirCamions(){garderAllume();if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;alertes();enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
+function ouvrirCamions(){const pl=hBrouillon();$('heuresChariot').className=pl&&pl.etape?'orange':'gris';if(pl&&pl.etape)$('heuresChariot').textContent='PLEIN EN COURS : '+pl.engin;else $('heuresChariot').innerHTML=DEUX;garderAllume();if(!SITES.includes(site))return montrer('sites');montrer('camions');$('nomSite').textContent=site;alertes();enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
 setInterval(actualiser,10000);
 // --- Caméra
 function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere+(c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera();if(c)acquitter([cleCamion(c)]);else alertes()}
@@ -202,7 +202,6 @@ function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get
  if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e)}if(role==='pelle')return ouvrirHeures();
  if(!jeton||!chat){montrer('');return demanderCle('Demandez le QR code à l’exploitation')}ouvrirCamions()}
 $('heuresChariot').onclick=()=>ouvrirHeures('',true);
-$('gnrChariot').onclick=()=>ouvrirHeures('',true,'gnr');
 $('scanCle').onclick=()=>{$('debut').hidden=true;ouvrirHeures('',true)};
 configurer(demarrer,false);
 // QR code lu avec l'appareil photo du téléphone alors que l'app est déjà ouverte
