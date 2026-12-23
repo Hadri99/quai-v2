@@ -4,6 +4,10 @@ const hJson=(k,d)=>{try{return JSON.parse(lire(k))||d}catch{return d}}, hFile=()
 const hNb=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false}), hJour=()=>releve('',0).date;
 const hInfo=(t,c='')=>{$('hInfo').textContent=t;$('hInfo').className='info '+c}, nomEngin=t=>t.replace(/\s+/g,' ').trim().toUpperCase().slice(0,40);
 function hVoir(...ids){for(const e of['hScan','hValeur','hPave','hEnvoyer','hScanner','hGnr'])$(e).hidden=!ids.includes(e)}
+// Pictogrammes des boutons : horloge = relevé d'heures, pompe = plein de GNR
+const ICONES={heures:'<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M24 13v11l7.5 7.5"/></svg>',
+ gnr:'<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 43V10a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v33M3 43h32M13 12h12v10H13zM31 19h2a5 5 0 0 1 5 5v10a3.5 3.5 0 0 0 7 0V15l-7-5"/></svg>'};
+for(const[id,k,t]of[['hGnr','gnr','Plein de GNR'],['heuresChariot','heures',"Relevé d'heures du chariot"],['gnrChariot','gnr','Plein de GNR']]){$(id).innerHTML=ICONES[k];$(id).setAttribute('aria-label',t)}
 // Une saisie d'heures a 1 étape ; un plein de GNR en a 3 : horamètre, compteur de la pompe avant, puis après
 const hEtapes=()=>hMode==='gnr'?3:1;
 function hDebut(engin){hEngin=engin;hSaisie='';hEtape=0;hVals=[];hFait=hConfirmer=false}
@@ -13,12 +17,12 @@ function ouvrirHeures(engin='',scan=false,mode='heures'){montrer('heures');garde
 $('hRetour').onclick=()=>{if(hEtape&&!$('hPave').hidden){hEtape--;hSaisie=String(hVals.pop()).replace('.',',');hConfirmer=false;return hAfficher()}
  if(role!=='cariste')return montrer('sites');demarrer()};
 function hAttente(){const n=hFile().length;return n?`${n} relevé${n>1?'s':''} à transmettre${lire('h_flux')?'':'. Scannez le QR code du responsable'}`:''}
-function hAccueil(){hDebut('');hVoir('hScanner','hGnr');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').textContent="RELEVÉ D'HEURES";$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');
+function hAccueil(){hDebut('');hVoir('hScanner','hGnr');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').innerHTML=ICONES.heures;$('hScanner').setAttribute('aria-label',"Relevé d'heures");$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');
  lire('h_flux')?hInfo(hAttente()||"Choisissez, puis scannez l'engin",hAttente()?'ko':''):hInfo("Téléphone à relier : scannez d'abord le QR code du responsable",'ko')}
 function hAfficher(){
  const d=hDernier();$('hTitre').textContent=hEngin;
  if(d&&hFait){hVoir('hValeur','hScanner',...(hMode==='gnr'?[]:['hEnvoyer']));hTexteRetour();$('hValeur').textContent=hResultat;$('hEnvoyer').textContent='NOUVEAU RELEVÉ';$('hEnvoyer').className='gris';$('hEnvoyer').disabled=false;
-  $('hScanner').className='bleu';$('hScanner').textContent='AUTRE SAISIE';const a=hAttente();return hInfo(a?'Gardé sur le téléphone. '+a:`${hMode==='gnr'?'Plein':'Relevé'} enregistré à ${d.heure}`,a?'ko':'ok')}
+  $('hScanner').className='bleu';$('hScanner').textContent='AUTRE SAISIE';$('hScanner').removeAttribute('aria-label');const a=hAttente();return hInfo(a?'Gardé sur le téléphone. '+a:`${hMode==='gnr'?'Plein':'Relevé'} enregistré à ${d.heure}`,a?'ko':'ok')}
  hVoir('hValeur','hPave','hEnvoyer');hTexteRetour();$('hEnvoyer').className='vert';const pas=hMode==='gnr'?`${hEtape+1}/3 · `:'',v=parseFloat(hSaisie.replace(',','.'));
  if(!hConfirmer)hInfo(pas+(hEtape===0?(d?`Dernier sur ce téléphone : ${hNb(d.v)} h (${d.date===hJour()?"aujourd'hui":d.date.slice(8)+'/'+d.date.slice(5,7)}${d.heure?' à '+d.heure:''})`:"Tapez les heures du compteur de l'engin")
   :hEtape===1?'Compteur de la pompe AVANT le plein':v>hVals[1]?`Plein de ${hNb(v-hVals[1])} litres`:`Compteur de la pompe APRÈS le plein (début : ${hNb(hVals[1])})`));
@@ -55,7 +59,7 @@ if(!lire('h_raz1')){try{for(const k of Object.keys(localStorage))if(k.startsWith
 // --- Lecture du QR code par la caméra
 function arreterScan(){hBoucle++;if(hFlux)hFlux.getTracks().forEach(t=>t.stop());hFlux=null}
 let lecteur;const chargerLecteur=()=>lecteur=lecteur||new Promise((ok,ko)=>{const s=document.createElement('script');s.src='jsQR.js';s.onload=ok;s.onerror=()=>{lecteur=null;ko(Error())};document.head.append(s)});
-async function scanner(){arreterScan();const n=hBoucle;hVoir('hScan','hScanner');$('hScanner').className='gris';$('hScanner').textContent='ANNULER';$('hTitre').textContent=hMode==='gnr'?'PLEIN GNR':'HEURES';hTexteRetour();hInfo("Visez le QR code de l'engin");
+async function scanner(){arreterScan();const n=hBoucle;hVoir('hScan','hScanner');$('hScanner').className='gris';$('hScanner').textContent='ANNULER';$('hScanner').removeAttribute('aria-label');$('hTitre').textContent=hMode==='gnr'?'PLEIN GNR':'HEURES';hTexteRetour();hInfo("Visez le QR code de l'engin");
  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   if(n!==hBoucle)return f.getTracks().forEach(t=>t.stop());hFlux=f;$('hVideo').srcObject=f}catch{if(n===hBoucle)hInfo('Caméra bloquée : autorisez-la dans le navigateur','ko');return}
  try{await chargerLecteur()}catch{if(n===hBoucle)hInfo('Pas de réseau, réessayez','ko');return}
