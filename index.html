@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone.png"><link rel="stylesheet" href="commun.css">
 <style>
 .ecran{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-#roles .gris{min-height:76px!important;font-size:22px!important}.ico{display:block;margin:auto;height:52px;width:auto;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}#hScanner .ico{height:min(110px,16vh)}#heuresChariot{min-height:84px;flex:none}.orange{background:#8a4b00}
+#roles svg{display:block;margin:auto;height:min(150px,20vh);max-width:80%}#roles .gris{min-height:76px!important;font-size:22px!important}.ico{display:block;margin:auto;height:52px;width:auto;fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}#hScanner .ico{height:min(110px,16vh)}#heuresChariot{min-height:84px;flex:none}.orange{background:#8a4b00}
 #hScan{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}#hScan video{object-fit:cover}#hScan div{position:absolute;inset:0;margin:auto;width:min(70%,300px);aspect-ratio:1;border:5px solid #ffd24a;border-radius:20px}
 #heuresChariot{font-size:22px}#hValeur{display:flex;align-items:center;justify-content:center;min-height:68px;border-radius:12px;background:#fff;color:#101418;font-size:40px;font-weight:800}#hValeur[hidden]{display:none}
 #hPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#hPave button{background:#3a444f;font-size:38px;min-height:0}#hPave .eff{font-size:18px}
@@ -82,7 +82,10 @@ async function compteur(){const n=await db('readonly',s=>s.count());$('envoyer')
 // --- Site et camions
 for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);montrer('roles')};$('sites').append(b)}
 let role=lire('role');
-for(const[v,t]of[['cariste','CARISTE'],['pelle','PELLE']]){const b=document.createElement('button');b.className='bleu';b.textContent=t;b.onclick=()=>{role=v;ecrire('role',v);demarrer()};$('roles').append(b)}
+const ENGINS={
+ cariste:'<svg viewBox="0 0 120 90" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="6" d="M22 46V12h30l16 38"/><path stroke-width="6" d="M84 8v66h28"/></g><path fill="#fff" d="M8 50a6 6 0 0 1 6-6h26l9 11h27v19H8z"/><g fill="#fff" stroke="#0b63d6" stroke-width="4"><circle cx="24" cy="74" r="12"/><circle cx="64" cy="74" r="12"/></g><g fill="#0b63d6"><circle cx="24" cy="74" r="4"/><circle cx="64" cy="74" r="4"/></g></svg>',
+ pelle:'<svg viewBox="0 0 120 90" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="8" d="M62 48 40 14 17 38"/><path stroke-width="5" d="M17 38v8"/></g><path fill="#fff" d="M8 45h22c2 11-6 19-17 18 4-6 2-12-5-18z"/><path fill="#fff" d="M58 60V34a5 5 0 0 1 5-5h17a5 5 0 0 1 5 5v8h22a5 5 0 0 1 5 5v13z"/><path fill="#0b63d6" d="M65 36h13v11H65z"/><rect x="50" y="65" width="66" height="19" rx="9.500" fill="#fff"/><g fill="#0b63d6"><circle cx="60" cy="74.500" r="4"/><circle cx="83" cy="74.500" r="4"/><circle cx="106" cy="74.500" r="4"/></g></svg>'};
+for(const[v,t]of[['cariste','Cariste'],['pelle','Pelle']]){const b=document.createElement('button');b.className='bleu';b.innerHTML=ENGINS[v];b.setAttribute('aria-label',t);b.onclick=()=>{role=v;ecrire('role',v);demarrer()};$('roles').append(b)}
 {const b=document.createElement('button');b.className='gris';b.textContent='RETOUR';b.onclick=()=>montrer('sites');$('roles').append(b)}
 $('autreSite').onclick=()=>montrer('sites');
 function dessiner(attente={}){const l=liste.filter(c=>c.site===site).sort((a,b)=>!!a.balles-!!b.balles);
