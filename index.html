@@ -4,11 +4,11 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone.png"><link rel="stylesheet" href="commun.css">
 <style>
 .ecran{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-#roles .gris{min-height:76px!important;font-size:22px!important}#heuresChariot{min-height:76px;font-size:22px;flex:none}
+#roles .gris{min-height:76px!important;font-size:22px!important}#bas{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}#bas button{min-height:80px;font-size:20px;padding:6px}.orange{background:#8a4b00}
 #hScan{position:relative;flex:1;min-height:0;background:#000;border-radius:14px;overflow:hidden}#hScan video{object-fit:cover}#hScan div{position:absolute;inset:0;margin:auto;width:min(70%,300px);aspect-ratio:1;border:5px solid #ffd24a;border-radius:20px}
 #hValeur{display:flex;align-items:center;justify-content:center;min-height:68px;border-radius:12px;background:#fff;color:#101418;font-size:40px;font-weight:800}#hValeur[hidden]{display:none}
 #hPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#hPave button{background:#3a444f;font-size:38px;min-height:0}#hPave .eff{font-size:18px}
-#hEnvoyer{min-height:88px;font-size:30px}#hScanner{min-height:96px;font-size:26px}#hScanner.plein{flex:1;max-height:320px;font-size:38px}
+#hEnvoyer{min-height:88px;font-size:30px}#hScanner{min-height:96px;font-size:26px}#hScanner.plein,#hGnr{flex:1;max-height:320px;font-size:38px}
 #sites,#roles{justify-content:center}#sites button,#roles button{min-height:200px;font-size:44px}#sites h1,#roles h1{font-size:28px;text-align:center;margin:0}
 .haut{display:flex;gap:10px;align-items:center;justify-content:space-between}.haut h1{font-size:30px;margin:0}
 .haut button{min-height:64px;padding:0 18px;font-size:19px;flex:none}
@@ -50,13 +50,13 @@ video{width:100%;height:100%;object-fit:contain}
  <p id="hInfo" class="info" role="status"></p>
  <div id="hScan" hidden><video id="hVideo" autoplay playsinline muted></video><div></div></div>
  <output id="hValeur" hidden></output><div id="hPave" hidden></div>
- <button class="vert" id="hEnvoyer" hidden></button><button class="bleu" id="hScanner" hidden></button>
+ <button class="vert" id="hEnvoyer" hidden></button><button class="bleu" id="hScanner" hidden></button><button class="orange plein" id="hGnr" hidden>PLEIN GNR</button>
 </section>
 <section id="camions" class="ecran" hidden>
  <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">Changer</button></div>
  <p id="etat" class="info" role="status"></p><p id="sonCoupe" class="info ko">Son coupé : touchez l'écran</p><div id="liste"></div>
  <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button>
- <button class="gris" id="heuresChariot">HEURES DU CHARIOT</button>
+ <div id="bas"><button class="gris" id="heuresChariot">HEURES DU CHARIOT</button><button class="orange" id="gnrChariot">PLEIN GNR</button></div>
 </section>
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
@@ -202,6 +202,7 @@ function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get
  if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e)}if(role==='pelle')return ouvrirHeures();
  if(!jeton||!chat){montrer('');return demanderCle('Demandez le QR code à l’exploitation')}ouvrirCamions()}
 $('heuresChariot').onclick=()=>ouvrirHeures('',true);
+$('gnrChariot').onclick=()=>ouvrirHeures('',true,'gnr');
 $('scanCle').onclick=()=>{$('debut').hidden=true;ouvrirHeures('',true)};
 configurer(demarrer,false);
 // QR code lu avec l'appareil photo du téléphone alors que l'app est déjà ouverte
