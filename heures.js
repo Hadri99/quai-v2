@@ -22,7 +22,7 @@ function ouvrirHeures(engin='',scan=false){montrer('heures');garderAllume();hTex
 $('hRetour').onclick=()=>{if(!hEtape)ecrire('h_brouillon','');if(role!=='cariste')return montrer('sites');demarrer()};
 $('hPrec').onclick=()=>{hEtape--;hSaisie=String(hVals.pop()).replace('.',',');hConfirmer=false;hGarder();hAfficher()};
 function hAttente(){const n=hFile().length;return n?`${n} relevé${n>1?'s':''} à transmettre${lire('h_flux')?'':'. Scannez le QR code du responsable'}`:''}
-function hAccueil(){hDebut('');hVoir('hScanner');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').innerHTML=DEUX+"SCANNER L'ENGIN";$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');
+function hAccueil(){hDebut('');hVoir('hScanner');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').innerHTML=DEUX+'SCAN';$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');
  lire('h_flux')?hInfo(hAttente()||'Heures et gasoil',hAttente()?'ko':''):hInfo("Téléphone à relier : scannez d'abord le QR code du responsable",'ko')}
 function hAfficher(){
  const d=hDernier();$('hTitre').textContent=hEngin;
