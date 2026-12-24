@@ -263,6 +263,11 @@ $('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$(
   await db('readwrite',s=>s.add({id,blob,site:lieu,cle:cam?cleCamion(cam):'',immat:cam?cam.immat:'',matiere:cam?cam.matiere:''}));
   enregistre--;const n=await compteur();if(!envoiEnCours)dire(pluriel(n+enregistre)+' à envoyer');mesurer('photo',debut)
  }catch{enregistre--;dire('Photo NON enregistrée, recommencez','ko')}};
+// Références des photos envoyées, pour les revoir côté exploitation. Sans réseau, elles repartent plus tard.
+const albumAttente=()=>{try{return JSON.parse(lire('album_attente')||'[]')}catch{return[]}};let albumEnCours=false;
+async function viderAlbum(){const a=albumAttente();if(albumEnCours||!a.length||!jeton)return;albumEnCours=true;
+ try{const r=await lireListe();if(r.liste){await noterAlbum(a,r.liste);const f=new Set(a.map(x=>JSON.stringify(x)));ecrire('album_attente',JSON.stringify(albumAttente().filter(x=>!f.has(JSON.stringify(x)))))}}catch{}finally{albumEnCours=false}}
+setInterval(viderAlbum,30000);addEventListener('online',viderAlbum);
 // --- Envoi : lots de 10 par camion, en fichiers pour garder la qualité
 $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<100;x++)await attendre(100);if(envoiEnCours||enregistre)return;
  if(camion){const k=cleCamion(camion),s=suiviDe(k),n=(await enAttente())[k]||0;
@@ -277,6 +282,7 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<
     if(lot.length===1)r=await tgPhotos('sendDocument',{caption:legende,document:[lot[0].blob,nom(lot[0])]},equipe.photos);
     else{const f={media:JSON.stringify(lot.map((x,n)=>({type:'document',media:'attach://p'+n,...(n===lot.length-1?{caption:legende}:{})})))};lot.forEach((x,n)=>f['p'+n]=[x.blob,nom(x)]);r=await tgPhotos('sendMediaGroup',f,equipe.photos)}
     if(!r.ok){if(r.error_code===401||r.error_code===404)cle=true;else erreur=r.error_code?'Refus de Telegram : vérifiez le groupe':r.description;break}
+    if(k){const ids=[].concat(r.result).map(m=>m&&m.document&&m.document.file_id).filter(Boolean);if(ids.length)ecrire('album_attente',JSON.stringify([...albumAttente(),{cle:k,ids}]))}
     await db('readwrite',s=>{let q;for(const x of lot)q=s.delete(x.id);return q});if(k)noterSuivi(k,{photos:suiviDe(k).photos+lot.length,legende:bl})}
    if(erreur||cle)break}
   // La légende des photos donne déjà le nombre ; un message séparé ne part que s'il est corrigé ensuite.
@@ -286,7 +292,7 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<
    if(suiviDe(k).balles===s.balles)noterSuivi(k,{aEnvoyer:false});
    const c=liste.find(c=>cleCamion(c)===k);if(c&&s.legende!==s.balles)await tgPhotos('sendMessage',{text:`CORRECTION - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles`},equipe.photos).catch(()=>{})}
  }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Pas de réseau':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
- envoiEnCours=false;$('retour').disabled=false;const n=await compteur();
+ envoiEnCours=false;$('retour').disabled=false;viderAlbum();const n=await compteur();
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
  else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Balles pas encore transmises, réessayez'}`,'ko');
  else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else{dire('Tout est envoyé','ok');if(navigator.vibrate)navigator.vibrate(80);

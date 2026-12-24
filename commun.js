@@ -82,6 +82,19 @@ async function noterNettoyage(zone,v){const t=x=>x?x.jour+x.heure:'';
  for(let i=0;i<6;i++){const e=await lireNettoyage();if(e[zone]&&(e[zone].photo===v.photo||t(e[zone])>t(v)))return e;e[zone]=v;
   const j=await tg('setMyCommands',{...CASIER,commands:JSON.stringify(Object.entries(e).map(([command,x])=>({command,description:[x.jour,x.heure,x.photo,x.nom].join(' ').trim().slice(0,256)})))});if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
  throw Error('Occupé, réessayez')}
+// --- Photos des chargements : références Telegram des photos de chaque camion, tant qu'il est dans la liste.
+const ALBUM={scope:'{"type":"all_group_chats"}',language_code:'eo'};
+const court=t=>{let h=2166136261;for(const c of new TextEncoder().encode(t))h=Math.imul(h^c,16777619)>>>0;return h.toString(36)};
+async function lireAlbum(){const j=await tg('getMyCommands',ALBUM,{delai:15000});if(!j.ok)throw Error('Refus de Telegram');const r={};
+ for(const{command:c,description:d}of j.result)if(/^c\d+$/.test(c)){const[k,...ids]=d.split(' ');(r[k]=r[k]||[]).push(...ids)}return r}
+// ajouts : [{cle, ids}]. Les camions retirés de la liste sont oubliés ici ; leurs photos restent dans Telegram.
+async function noterAlbum(ajouts,liste){const gardes=new Set([...liste.map(c=>court(cleCamion(c))),...ajouts.map(a=>court(a.cle))]);
+ for(let i=0;i<6;i++){const e=await lireAlbum();let change=false;for(const a of ajouts){const k=court(a.cle),l=e[k]=e[k]||[];for(const x of a.ids)if(!l.includes(x)){l.push(x);change=true}}
+  if(!change)return;
+  let cs=[];for(const[k,ids]of Object.entries(e))if(gardes.has(k))for(let n=0;n<ids.length;n+=2)cs.push([k,...ids.slice(n,n+2)].join(' '));
+  for(cs=cs.slice(-100);;cs=cs.slice(Math.ceil(cs.length/4))){const j=await tg('setMyCommands',{...ALBUM,commands:JSON.stringify(cs.map((description,n)=>({command:'c'+(n+1),description})))});if(j.ok)break;if(!/too.?much/i.test(j.description||'')||cs.length<2)throw Error('Refus de Telegram')}
+  await attendre(500+Math.random()*500)}
+ throw Error('Occupé, réessayez')}
 // --- Relevés d'heures : l'adresse du flux Power Automate n'est jamais écrite dans le code
 function fluxValide(u){try{const x=new URL(u);return x.protocol==='https:'&&/\.(logic\.azure\.com|api\.powerplatform\.com)$/.test(x.hostname)}catch{return false}}
 const nouvelId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -125,7 +138,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v40';
+const VERSION='v41';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
