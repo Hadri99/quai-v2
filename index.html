@@ -256,7 +256,9 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<
  envoiEnCours=false;$('retour').disabled=false;const n=await compteur();
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
  else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Balles pas encore transmises, réessayez'}`,'ko');
- else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else dire('Tout est envoyé','ok')};
+ else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else{dire('Tout est envoyé','ok');if(navigator.vibrate)navigator.vibrate(80);
+  // Retour automatique à la liste, sauf si l'agent a déjà repris une photo ou une saisie
+  const c=camion;setTimeout(()=>{if(!$('travail').hidden&&camion===c&&!envoiEnCours&&!enregistre&&!dejaLa&&$('pave').hidden)ouvrirCamions()},1200)}};
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return fermerCamera();garderAllume();if(!$('travail').hidden)camera();actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
