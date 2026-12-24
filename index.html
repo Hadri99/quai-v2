@@ -64,13 +64,13 @@ video{width:100%;height:100%;object-fit:contain}
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
  <div id="vue"><video id="video" autoplay playsinline muted></video><div id="message" class="info" role="status"></div>
- <button class="gris" id="lumiere" hidden>Lumière</button><img id="mini" alt="Dernière photo" hidden><div id="eclair"></div></div>
+ <button class="gris" id="lumiere" hidden>Lumière</button><canvas id="mini" aria-label="Dernière photo" hidden></canvas><div id="eclair"></div></div>
  <div id="pave" hidden></div><button class="gris" id="noter" hidden></button>
  <div id="boutons"><button class="bleu" id="photo" aria-label="Prise de photo"><svg viewBox="80 120 352 280" aria-hidden="true"><rect x="90" y="170" width="332" height="220" rx="36" fill="#fff"/><rect x="195" y="130" width="122" height="60" rx="10" fill="#fff"/><circle cx="256" cy="280" r="75" fill="#0b63d6"/><circle cx="256" cy="280" r="40" fill="#fff"/></svg></button><button class="vert" id="envoyer">ENVOYER</button></div>
 </main>
 <script src="commun.js"></script><script src="heures.js"></script>
 <script>
-let site=lire('site'),liste=[],camion=null,flux=null,envoiEnCours=false,miniUrl='',lampe=false,neuf=true,suivi={};
+let site=lire('site'),liste=[],camion=null,flux=null,envoiEnCours=false,lampe=false,neuf=true,suivi={};
 try{liste=JSON.parse(lire('liste')||'[]')}catch{}
 try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
 // Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
@@ -81,7 +81,7 @@ function montrer(id){for(const e of['connexion','sites','roles','heures','camion
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
 function dire(t,c=''){$('message').textContent=t;$('message').className='info '+c}
-async function compteur(){const n=await db('readonly',s=>s.count());$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
+async function compteur(){const n=await db('readonly',s=>s.count());dejaLa=n;$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
 // --- Site et camions
 for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{if(exigee()&&!confirm(`Site ${s} ? Il sera bloqué sur ce téléphone.`))return;site=s;ecrire('site',s);debloque=false;montrerRoles()};$('sites').append(b)}
 {const b=document.createElement('button');b.id='autreNom';b.className='gris';b.textContent='CHANGER DE PRÉNOM';b.onclick=()=>{nom='';ecrire('nom','');connexion()};$('sites').append(b)}
@@ -202,22 +202,34 @@ function mesurer(q,t){mesures[q]=((performance.now()-t)/1000).toFixed(1).replace
 let imageAvant=-1,fige=0;setInterval(()=>{if($('travail').hidden||$('vue').hidden||document.hidden||ouvreCam||!flux||envoiEnCours){fige=0;return}
  const t=$('video').currentTime;fige=t===imageAvant||!camPrete()?fige+1:0;imageAvant=t;if(fige>=3){fige=0;camera()}},1000);
 $('lumiere').onclick=async()=>{try{await flux.getVideoTracks()[0].applyConstraints({advanced:[{torch:!lampe}]});lampe=!lampe}catch{}};
-// L'image est prise à l'instant de l'appui ; l'enregistrement se fait ensuite, sans bloquer la photo suivante
+// La compression se fait dans un fil à part (photo.js) : avec la caméra en direct, celle du navigateur (toBlob)
+// attend un temps mort de l'écran et peut prendre plusieurs secondes sur un téléphone modeste.
+let atelier=null,atelierPret=false;const travaux=new Map();
+function ouvrirAtelier(){try{atelier=new Worker('photo.js');atelier.onmessage=e=>{if(e.data.pret){atelierPret=true;return}const t=travaux.get(e.data.n);if(t){travaux.delete(e.data.n);e.data.blob?t.ok(e.data.blob):t.ko()}};
+ atelier.onerror=()=>{atelierPret=false;for(const t of travaux.values())t.ko();travaux.clear()}}catch{}}
+if('OffscreenCanvas'in window&&'createImageBitmap'in window)ouvrirAtelier();
+let numero=0;
+async function compresser(v,texte){const w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035);
+ if(atelierPret){const image=await createImageBitmap(v),n=++numero;
+  return new Promise((ok,ko)=>{const m=setTimeout(()=>{travaux.delete(n);atelierPret=false;ko()},15000);travaux.set(n,{ok:x=>{clearTimeout(m);ok(x)},ko:()=>{clearTimeout(m);atelierPret=false;ko()}});atelier.postMessage({n,image,b,texte},[image])})}
+ const c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d',{alpha:false});g.drawImage(v,0,0);
+ g.fillStyle='#000';g.fillRect(0,h,w,b);g.fillStyle='#fff';g.font=`bold ${Math.round(b*.6)}px sans-serif`;g.textBaseline='middle';g.fillText(texte,b*.4,h+b/2,w-b*.8);
+ const u=c.toDataURL('image/jpeg',.88);c.width=c.height=0;const x=atob(u.slice(u.indexOf(',')+1)),o=new Uint8Array(x.length);for(let k=0;k<x.length;k++)o[k]=x.charCodeAt(k);return new Blob([o],{type:'image/jpeg'})}
+// L'image est prise à l'instant de l'appui, et confirmée aussitôt ; l'enregistrement se termine derrière
+let dejaLa=0;
 $('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$('video');
  if(!camPrete()){if(!ouvreCam)camera();else dire('Caméra en cours d’ouverture…');return}
- if(enregistre>=3)return dire('Enregistrement… une seconde');
- enregistre++;const debut=performance.now(),cam=camion,lieu=site;let c;
- try{const d=new Date(),p=(x,l=2)=>String(x).padStart(l,'0'),w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035);
-  c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d',{alpha:false});g.drawImage(v,0,0);
+ if(enregistre>=4)return dire('Enregistrement… une seconde');
+ enregistre++;const debut=performance.now(),cam=camion,lieu=site,d=new Date(),p=(x,l=2)=>String(x).padStart(l,'0');
+ try{const q=compresser(v,[d.toLocaleString('fr-FR'),lieu,...(cam?[cam.immat,cam.matiere]:[])].join('   '));
   $('eclair').className='on';setTimeout(()=>$('eclair').className='',80);if(navigator.vibrate)navigator.vibrate(80);
-  g.fillStyle='#000';g.fillRect(0,h,w,b);g.fillStyle='#fff';g.font=`bold ${Math.round(b*.6)}px sans-serif`;g.textBaseline='middle';
-  g.fillText([d.toLocaleString('fr-FR'),lieu,...(cam?[cam.immat,cam.matiere]:[])].join('   '),b*.4,h+b/2,w-b*.8);
-  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!blob)throw 0;
+  const m=$('mini');m.width=168;m.height=Math.round(168*v.videoHeight/v.videoWidth);m.getContext('2d').drawImage(v,0,0,m.width,m.height);m.hidden=false;
+  if(!envoiEnCours)dire(pluriel(dejaLa+enregistre)+' à envoyer');mesurer('appui',debut);
+  const blob=await q;if(!blob||!blob.size)throw 0;
   const id=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(),3)}${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').slice(0,5)}`;
   await db('readwrite',s=>s.add({id,blob,site:lieu,cle:cam?cleCamion(cam):'',immat:cam?cam.immat:'',matiere:cam?cam.matiere:''}));
-  if(miniUrl)URL.revokeObjectURL(miniUrl);miniUrl=URL.createObjectURL(blob);$('mini').src=miniUrl;$('mini').hidden=false;
-  const n=await compteur();if(!envoiEnCours)dire(pluriel(n)+' à envoyer');mesurer('photo',debut)
- }catch{dire('Photo NON enregistrée, recommencez','ko')}finally{if(c)c.width=c.height=0;enregistre--}};
+  enregistre--;const n=await compteur();if(!envoiEnCours)dire(pluriel(n+enregistre)+' à envoyer');mesurer('photo',debut)
+ }catch{enregistre--;dire('Photo NON enregistrée, recommencez','ko')}};
 // --- Envoi : lots de 10 par camion, en fichiers pour garder la qualité
 $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<100;x++)await attendre(100);if(envoiEnCours||enregistre)return;
  if(camion){const k=cleCamion(camion),s=suiviDe(k),n=(await enAttente())[k]||0;
