@@ -1,6 +1,6 @@
 #!/bin/bash
 # Essai sur Android virtuel : téléphone en veille, un camion arrive, l'écran doit se réveiller
-P=fr.cprrecyclage.quai; R=$PWD/resultats; mkdir -p $R; cd essai
+P=fr.cprrecyclage.quai; R=$PWD/resultats/android-${API:-34}; mkdir -p $R; cd essai
 printf 'CAMIONS À CHARGER\n(aucun)' > liste.txt
 python3 telegram.py >/dev/null 2>&1 & T=$!
 dire(){ echo "$*" | tee -a $R/journal.txt; }
@@ -14,6 +14,7 @@ cat > quai.xml <<X
 <map><string name="jeton">42:ESSAI</string><string name="chat">-1</string><string name="site">BRAILLE</string><string name="role">cariste</string><string name="acquis">[]</string><string name="api">http://10.0.2.2:8080</string></map>
 X
 adb push quai.xml /data/local/tmp/ >/dev/null; adb shell "run-as $P mkdir -p shared_prefs; cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
+adb shell wm size 480x960; adb shell wm density 213; adb shell locksettings set-pin 1234 >/dev/null; for x in CAMERA POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
 adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Status|Total"; sleep 12
 adb exec-out screencap -p > $R/1-app.png; dire "app ouverte : $(haut)"
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14
@@ -24,7 +25,7 @@ printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE |
 dire "nouveau camion : $(reveil), ecran : $(haut), son : $(vibre)"
 adb exec-out screencap -p > $R/2-alerte.png; cp $R/audio.txt $R/audio-alerte.txt; cp $R/vibreur.txt $R/vibreur-alerte.txt; sleep 12; dire "12 s plus tard : son $(vibre), ecran $(haut)"
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="VU"[^>]*bounds="\[[0-9,]+\]\[[0-9,]+\]"' | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $B
-adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 4; dire "apres VU : son $(vibre), ecran $(haut)"
+adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 4; dire "apres VU : son $(vibre), ecran $(haut), verrouille : $(adb shell dumpsys window | grep -m1 -oE "mDreamingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+")"; adb exec-out screencap -p > $R/3-apres-vu.png
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent SLEEP; sleep 26; dire "20 s apres VU : $(reveil) (ne doit pas resonner)"
 printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05' > liste.txt; sleep 16; dire "2e camion : $(reveil), ecran $(haut)"
 printf 'CAMIONS À CHARGER\n(aucun)' > liste.txt; sleep 14; dire "camion retire : son $(vibre), ecran $(haut)"
