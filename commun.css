@@ -13,3 +13,6 @@ input{width:100%;min-height:72px;padding:0 14px;font-size:28px;font-weight:800;b
 #alerte{font-size:20px;font-weight:700;color:#ffb27a;margin:0}
 .info{padding:12px 16px;border-radius:12px;font-size:19px;font-weight:700;background:#26303a;margin:0}
 .ok{background:#137a3a}.ko{background:#a33a00}
+#manuel{display:flex;flex-direction:column;gap:10px}#manuel label{font-size:18px}#manuel input,#manuel select{width:100%;min-width:0;min-height:56px;padding:0 12px;border:0;border-radius:14px;font:800 20px system-ui;background:#fff;color:#101418}
+.deux>*,#manuel,#zoneManuel{min-width:0}.deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mSites button{min-height:60px;font-size:18px;background:#3a444f}#mSites button[aria-pressed=true]{background:#0b63d6;box-shadow:0 0 0 3px #fff}#mEnvoyer{min-height:68px;font-size:22px}
+.recu{background:#1d252d;border-radius:10px;padding:10px 14px;margin-top:8px;font-size:17px}
