@@ -51,13 +51,23 @@ const RANGEMENT={scope:'{"type":"default"}',language_code:'eo'};
 const nomPropre=t=>t.normalize('NFC').toUpperCase().replace(/[^\p{L}' -]/gu,'').replace(/\s+/g,' ').trim().slice(0,20);
 async function empreinte(nom,code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(['quai',jeton.split(':')[0],nom,code].join('|')));return[...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function lireEquipe(){const j=await tg('getMyCommands',RANGEMENT,{delai:15000});if(!j.ok)throw Error(j.error_code===401||j.error_code===404?'cle':'Refus de Telegram');
- const e={admin:'',actif:false,gens:{}};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
-const triee=e=>JSON.stringify([e.admin||'-',e.actif,Object.entries(e.gens).sort()]);
+ const e={admin:'',actif:false,gens:{},photos:0};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(c==='onglets')e.photos=parseInt(d.slice(i+1))||0;else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
+const triee=e=>JSON.stringify([e.admin||'-',e.actif,e.photos||0,Object.entries(e.gens).sort()]);
 // Écrit puis relit : on n'annonce un succès que si Telegram a bien gardé l'équipe
 async function ecrireEquipe(e){const n=Object.entries(e.gens);if(n.length>90)throw Error('Équipe pleine (90 prénoms)');
- const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin||'-'} ${e.actif?'ACTIF':'INACTIF'}`},...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
+ const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin||'-'} ${e.actif?'ACTIF':'INACTIF'}`},...(e.photos?[{command:'onglets',description:'PHOTOS '+e.photos}]:[]),...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
  if(!j.ok)throw Error('Refus de Telegram : '+(j.description||''));
  for(let i=0;i<4;i++){const r=await lireEquipe();if(triee(r)===triee(e))return r;await attendre(800)}throw Error("L'équipe n'a pas été gardée par Telegram, réessayez")}
+// --- Onglets (sujets) du groupe : les photos partent dans PHOTOS. Onglet supprimé ou sujets coupés : envoi normal, rien n'est perdu.
+async function tgPhotos(methode,champs,sujet){if(sujet){const r=await tg(methode,{...champs,message_thread_id:sujet});if(r.ok||!/thread|topic/i.test(r.description||''))return r}return tg(methode,champs)}
+// Général devient DEMANDES : la liste épinglée des camions n'est ni déplacée ni recréée
+async function creerOnglets(){const c=await tg('getChat',{},{delai:15000});if(!c.ok)throw Error(c.error_code===401||c.error_code===404?'cle':'groupe');
+ if(!c.result.is_forum)throw Error('Activez d’abord les Sujets dans Telegram : paramètres du groupe > Sujets');
+ const e=await lireEquipe(),droit=j=>{if(/right|admin/i.test(j.description||''))throw Error('Donnez au bot le droit « Gérer les sujets » (administrateurs du groupe)');throw Error('Refus de Telegram : '+(j.description||''))};
+ if(e.photos){const j=await tg('editForumTopic',{message_thread_id:e.photos,name:'PHOTOS'});if(!j.ok&&!/not.?modified/i.test(j.description||'')){if(/right|admin/i.test(j.description||''))droit(j);e.photos=0}}
+ if(!e.photos){const j=await tg('createForumTopic',{name:'PHOTOS'});if(!j.ok)droit(j);e.photos=j.result.message_thread_id;await ecrireEquipe(e)}
+ const g=await tg('editGeneralForumTopic',{name:'DEMANDES'});if(!g.ok&&!/not.?modified/i.test(g.description||''))droit(g);
+ return!!(await lireListe()).liste}
 // --- Relevés d'heures : l'adresse du flux Power Automate n'est jamais écrite dans le code
 function fluxValide(u){try{const x=new URL(u);return x.protocol==='https:'&&/\.(logic\.azure\.com|api\.powerplatform\.com)$/.test(x.hostname)}catch{return false}}
 const nouvelId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -101,7 +111,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v35';
+const VERSION='v36';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}

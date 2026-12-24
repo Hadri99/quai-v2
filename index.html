@@ -239,8 +239,8 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<
   let i=0;
   for(const[k,g]of groupes){const x0=g[0],bl=k&&suiviDe(k).balles,prevu=(liste.find(c=>cleCamion(c)===k)||{}).prevu,legende=[x0.site,x0.immat||'Sans camion',x0.matiere,bl&&bl+' balles'+(prevu&&prevu!==bl?` (prévu ${prevu})`:'')].filter(Boolean).join(' - ');
    for(let o=0;o<g.length&&!erreur&&!cle;o+=10){const lot=g.slice(o,o+10),nom=x=>`${x.immat||'photo'}_${x.id}.jpg`;i+=lot.length;dire(`Envoi ${i} / ${t.length-oubli}…`);let r;
-    if(lot.length===1)r=await tg('sendDocument',{caption:legende,document:[lot[0].blob,nom(lot[0])]});
-    else{const f={media:JSON.stringify(lot.map((x,n)=>({type:'document',media:'attach://p'+n,...(n===lot.length-1?{caption:legende}:{})})))};lot.forEach((x,n)=>f['p'+n]=[x.blob,nom(x)]);r=await tg('sendMediaGroup',f)}
+    if(lot.length===1)r=await tgPhotos('sendDocument',{caption:legende,document:[lot[0].blob,nom(lot[0])]},equipe.photos);
+    else{const f={media:JSON.stringify(lot.map((x,n)=>({type:'document',media:'attach://p'+n,...(n===lot.length-1?{caption:legende}:{})})))};lot.forEach((x,n)=>f['p'+n]=[x.blob,nom(x)]);r=await tgPhotos('sendMediaGroup',f,equipe.photos)}
     if(!r.ok){if(r.error_code===401||r.error_code===404)cle=true;else erreur=r.error_code?'Refus de Telegram : vérifiez le groupe':r.description;break}
     await db('readwrite',s=>{let q;for(const x of lot)q=s.delete(x.id);return q});if(k)noterSuivi(k,{photos:suiviDe(k).photos+lot.length,legende:bl})}
    if(erreur||cle)break}
@@ -249,7 +249,7 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<
   if(!erreur&&!cle)for(const[k,s]of Object.entries(suivi)){if(!s.aEnvoyer||!s.balles||!s.photos)continue;
    dire('Envoi du nombre de balles…');liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles,par:nom||c.par}:c));ecrire('liste',JSON.stringify(liste));
    if(suiviDe(k).balles===s.balles)noterSuivi(k,{aEnvoyer:false});
-   const c=liste.find(c=>cleCamion(c)===k);if(c&&s.legende!==s.balles)await tg('sendMessage',{text:`CORRECTION - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles`}).catch(()=>{})}
+   const c=liste.find(c=>cleCamion(c)===k);if(c&&s.legende!==s.balles)await tgPhotos('sendMessage',{text:`CORRECTION - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles`},equipe.photos).catch(()=>{})}
  }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Pas de réseau':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
  envoiEnCours=false;$('retour').disabled=false;const n=await compteur();
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
