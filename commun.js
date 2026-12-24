@@ -61,13 +61,17 @@ async function ecrireEquipe(e){const n=Object.entries(e.gens);if(n.length>90)thr
 // --- Onglets (sujets) du groupe : les photos partent dans PHOTOS. Onglet supprimé ou sujets coupés : envoi normal, rien n'est perdu.
 async function tgPhotos(methode,champs,sujet){if(sujet){const r=await tg(methode,{...champs,message_thread_id:sujet});if(r.ok||!/thread|topic/i.test(r.description||''))return r}return tg(methode,champs)}
 // Général devient DEMANDES : la liste épinglée des camions n'est ni déplacée ni recréée
-async function creerOnglets(){const c=await tg('getChat',{},{delai:15000});if(!c.ok)throw Error(c.error_code===401||c.error_code===404?'cle':'groupe');
- if(!c.result.is_forum)throw Error('Activez d’abord les Sujets dans Telegram : paramètres du groupe > Sujets');
+async function creerOnglets(secours){let c;
+ // Activer les Sujets change souvent l'identifiant du groupe ; l'ancien répond encore, sans les Sujets : on suit le nouveau
+ for(let i=0;i<2;i++){const avant=chat;c=await tg('getChat',{},{delai:15000});if(!c.ok)throw Error(c.error_code===401||c.error_code===404?'cle':'groupe');
+  if(c.result.is_forum)break;await tg('sendChatAction',{action:'typing'},{delai:15000});if(chat===avant)break}
+ if(!c.result.is_forum)throw Error(`Telegram répond que les Sujets ne sont pas activés sur le groupe « ${c.result.title||'?'} ». Vérifiez que c'est bien ce groupe, attendez 1 minute et réessayez`);
  const e=await lireEquipe(),droit=j=>{if(/right|admin/i.test(j.description||''))throw Error('Donnez au bot le droit « Gérer les sujets » (administrateurs du groupe)');throw Error('Refus de Telegram : '+(j.description||''))};
  if(e.photos){const j=await tg('editForumTopic',{message_thread_id:e.photos,name:'PHOTOS'});if(!j.ok&&!/not.?modified/i.test(j.description||'')){if(/right|admin/i.test(j.description||''))droit(j);e.photos=0}}
  if(!e.photos){const j=await tg('createForumTopic',{name:'PHOTOS'});if(!j.ok)droit(j);e.photos=j.result.message_thread_id;await ecrireEquipe(e)}
  const g=await tg('editGeneralForumTopic',{name:'DEMANDES'});if(!g.ok&&!/not.?modified/i.test(g.description||''))droit(g);
- return!!(await lireListe()).liste}
+ // Nouveau groupe : la liste épinglée n'a pas suivi, on la republie à partir de celle de ce PC
+ await modifierListe(l=>l,secours)}
 // --- Relevés d'heures : l'adresse du flux Power Automate n'est jamais écrite dans le code
 function fluxValide(u){try{const x=new URL(u);return x.protocol==='https:'&&/\.(logic\.azure\.com|api\.powerplatform\.com)$/.test(x.hostname)}catch{return false}}
 const nouvelId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -111,7 +115,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v38';
+const VERSION='v39';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
