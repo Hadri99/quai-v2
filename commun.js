@@ -17,8 +17,8 @@ async function tg(methode,champs={},{cle=jeton,delai=240000}={}){
   else return j}
  return{ok:false,description:'Telegram occupé, réessayez'}}
 // La liste des camions est un message du bot, épinglé dans le groupe : aucune base de données
-const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles||c.prevu||c.vu?[c.balles?c.balles+' balles':'-']:[]),...(c.prevu||c.vu?[c.prevu?c.prevu+' prévues':'-']:[]),...(c.vu?['VU '+c.vu]:[])].join(' | ')).join('\n'):'(aucun)');
-const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b,p,v])=>({site,immat,matiere,heure,balles:parseInt(b)||0,prevu:parseInt(p)||0,vu:(v||'').startsWith('VU ')?v.slice(3).trim():''}));
+const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles||c.prevu||c.vu||c.par?[c.balles?c.balles+' balles':'-']:[]),...(c.prevu||c.vu||c.par?[c.prevu?c.prevu+' prévues':'-']:[]),...(c.vu||c.par?[c.vu?'VU '+c.vu:'-']:[]),...(c.par?['PAR '+c.par]:[])].join(' | ')).join('\n'):'(aucun)');
+const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b,p,v,q])=>({site,immat,matiere,heure,balles:parseInt(b)||0,prevu:parseInt(p)||0,vu:(v||'').startsWith('VU ')?v.slice(3).trim():'',par:(q||'').startsWith('PAR ')?q.slice(4).trim():''}));
 const cleCamion=c=>[c.site,c.immat,c.matiere,c.heure].join('|');
 async function lireListe(){
  for(let i=0;i<2;i++){const avant=chat,j=await tg('getChat',{},{delai:15000});
@@ -101,7 +101,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v28';
+const VERSION='v29';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}

@@ -221,7 +221,7 @@ $('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
   // La légende des photos donne déjà le nombre ; un message séparé ne part que s'il est corrigé ensuite.
   // Photos parties : le nombre de balles est inscrit dans la liste, la ligne passe au vert partout
   if(!erreur&&!cle)for(const[k,s]of Object.entries(suivi)){if(!s.aEnvoyer||!s.balles||!s.photos)continue;
-   dire('Envoi du nombre de balles…');liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles}:c));ecrire('liste',JSON.stringify(liste));
+   dire('Envoi du nombre de balles…');liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles,par:nom||c.par}:c));ecrire('liste',JSON.stringify(liste));
    if(suiviDe(k).balles===s.balles)noterSuivi(k,{aEnvoyer:false});
    const c=liste.find(c=>cleCamion(c)===k);if(c&&s.legende!==s.balles)await tg('sendMessage',{text:`CORRECTION - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles`}).catch(()=>{})}
  }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Pas de réseau':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
