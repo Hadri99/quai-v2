@@ -18,6 +18,7 @@
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
 #connexion h1{font-size:28px;text-align:center;margin:0}#cNoms{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(92px,auto);gap:12px;align-content:start;padding:3px}#cNoms button{font-size:24px;padding:8px;overflow-wrap:anywhere}
 #cSaisie{min-height:72px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:48px;font-weight:800;letter-spacing:14px}#cPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#cPave button{background:#3a444f;font-size:38px;min-height:0}#cPave .eff{grid-column:2/4;font-size:20px}#cRetour,#autreNom{min-height:76px;font-size:22px}#sites #autreNom{min-height:76px;font-size:22px}
+#bas{display:flex;gap:12px}#bas>button{flex:1;min-width:0;min-height:84px;padding:6px 8px;font-size:21px;line-height:1.15}
 #maj{min-height:76px;font-size:20px}small{color:#9aa5b0}
 #camion{min-width:0}#camion b{display:block;font-size:26px}#camion span{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #travail{position:relative}#flash{position:fixed;inset:0;z-index:4;background:#ffd24a;opacity:0;pointer-events:none}
@@ -58,7 +59,7 @@ video{width:100%;height:100%;object-fit:contain}
  <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">QUITTER</button></div>
  <p id="etat" class="info" role="status"></p><p id="sonCoupe" class="info ko">Son coupé : touchez l'écran</p><div id="liste"></div>
  <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button>
- <button class="gris" id="heuresChariot"></button>
+ <div id="bas"><button class="gris" id="heuresChariot"></button><button class="vert" id="benne" hidden></button></div>
 </section>
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
@@ -107,7 +108,7 @@ async function cTaper(c){if(Date.now()<cPause)return cDire('Trop d’essais : at
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.className='eff';b.onclick=()=>cTaper(c);$('cPave').append(b)}
 $('cRetour').onclick=()=>connexion();
 // Relit l'équipe. Ne coupe jamais une prise de photo, un envoi ou un plein en cours.
-async function majEquipe(){if(!jeton||!chat)return;try{const e=await lireEquipe();equipe=e;ecrire('equipe',JSON.stringify(e))}catch{return}
+async function majEquipe(){if(!jeton||!chat)return;try{const e=await lireEquipe();equipe=e;ecrire('equipe',JSON.stringify(e));if($('benne').className!=='orange')afficherBenne()}catch{return}
  if(connecte()){if(!$('connexion').hidden&&!exigee())demarrer();return}
  if(nom&&!equipe.gens[nom]){nom='';ecrire('nom','');if($('travail').hidden&&!hEtape){site='';ecrire('site','')}}
  if($('connexion').hidden?$('travail').hidden&&$('debut').hidden&&!envoiEnCours&&!hEtape&&!hSaisie&&$('hScan').hidden:!cQui)connexion()}
@@ -165,7 +166,14 @@ async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||
   if(fond)return;
   await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
  }catch(e){if(fond)return;if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
-function ouvrirCamions(){const pl=hBrouillon();$('heuresChariot').className=pl&&pl.etape?'orange':'gris';if(pl&&pl.etape)$('heuresChariot').textContent='PLEIN EN COURS : '+pl.engin;else $('heuresChariot').innerHTML=DEUX;garderAllume();if(!SITES.includes(site))return montrerSites();montrer('camions');$('nomSite').textContent=site;alertes();enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
+// Demande de vidage de la benne déchet : message dans le groupe (onglet DEMANDES). Bouton réservé aux agents choisis par l'exploitation.
+const BENNE='<svg class="ico" viewBox="0 0 64 48" aria-hidden="true"><path d="M3 12h39l-6 28H13L3 24zM42 12l16-4 3 13-13 17-12 2M5 26h34"/><path d="M16 12v8M29 12v8"/><path fill="#fff" d="M42 13 58 9l2 12-12 16-11 2z"/></svg>';
+let benneEnCours=false,benneFin=0;
+function afficherBenne(){const b=$('benne');b.hidden=!(nom&&connecte()&&(equipe.bennes||[]).includes(nom));if(benneEnCours)return;const fait=Date.now()<benneFin;b.disabled=fait;b.className='vert';b.setAttribute('aria-label',fait?'Demande envoyée':'Demander le vidage de la benne');if(fait)b.textContent='DEMANDE ENVOYÉE';else b.innerHTML=BENNE}
+$('benne').onclick=async()=>{const b=$('benne');if(benneEnCours||b.disabled||!nom)return;benneEnCours=true;b.disabled=true;b.textContent='ENVOI…';let ok=false;
+ try{ok=(await tg('sendMessage',{text:`${nom} demande le vidage de sa benne déchet, merci !`},{delai:20000})).ok}catch{}benneEnCours=false;
+ if(ok){benneFin=Date.now()+60000;if(navigator.vibrate)navigator.vibrate(80);afficherBenne();setTimeout(afficherBenne,60500)}else{b.disabled=false;b.className='orange';b.textContent='NON ENVOYÉ : RÉESSAYER'}};
+function ouvrirCamions(){afficherBenne();const pl=hBrouillon();$('heuresChariot').className=pl&&pl.etape?'orange':'gris';if(pl&&pl.etape)$('heuresChariot').textContent='PLEIN EN COURS : '+pl.engin;else $('heuresChariot').innerHTML=DEUX;garderAllume();if(!SITES.includes(site))return montrerSites();montrer('camions');$('nomSite').textContent=site;alertes();enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
 setInterval(actualiser,10000);
 // --- Caméra
 function ouvrirCamera(c){camion=c;$('cImmat').textContent=c?c.immat:'SANS CAMION';$('cMatiere').textContent=c?c.matiere+(c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c;fermerPave();montrer('travail');camera();if(c)acquitter([cleCamion(c)]);else alertes()}
