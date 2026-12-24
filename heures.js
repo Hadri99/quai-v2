@@ -4,10 +4,9 @@ const hJson=(k,d)=>{try{return JSON.parse(lire(k))||d}catch{return d}}, hFile=()
 const hNb=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1,useGrouping:false}), hJour=()=>releve('',0).date;
 const hInfo=(t,c='')=>{$('hInfo').textContent=t;$('hInfo').className='info '+c}, nomEngin=t=>t.replace(/\s+/g,' ').trim().toUpperCase().slice(0,40);
 function hVoir(...ids){for(const e of['hScan','hValeur','hPave','hEnvoyer','hScanner','hPrec'])$(e).hidden=!ids.includes(e)}
-// Pictogrammes des boutons : horloge = relevé d'heures, pompe = plein de GNR
-const ICONES={heures:'<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M24 13v11l7.5 7.5"/></svg>',
- gnr:'<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 43V10a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v33M3 43h32M13 12h12v10H13zM31 19h2a5 5 0 0 1 5 5v10a3.5 3.5 0 0 0 7 0V15l-7-5"/></svg>'};
-const DEUX=`<span class="duo">${ICONES.heures}${ICONES.gnr}</span>`;$('heuresChariot').innerHTML=DEUX;$('heuresChariot').setAttribute('aria-label',"Heures et gasoil du chariot : scanner l'engin");
+// Pictogramme du bouton : la pompe ouvre la saisie des heures et du gasoil
+const ICONES={gnr:'<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 43V10a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v33M3 43h32M13 12h12v10H13zM31 19h2a5 5 0 0 1 5 5v10a3.5 3.5 0 0 0 7 0V15l-7-5"/></svg>'};
+const DEUX=`<span class="duo">${ICONES.gnr}</span>`;$('heuresChariot').innerHTML=DEUX;$('heuresChariot').setAttribute('aria-label',"Heures et gasoil du chariot : scanner l'engin");
 // Un seul scan : horamètre, compteur de la pompe avant le plein, puis après. La saisie en cours est gardée,
 // même si l'app se ferme pendant le plein (12 h maximum).
 const hBrouillon=()=>{const b=hJson('h_brouillon',null);return b&&Date.now()-b.t<432e5?b:null};
@@ -16,15 +15,15 @@ function hDebut(engin){hEngin=engin;hSaisie='';hEtape=0;hVals=[];hFait=hConfirme
 function hReprendre(){const b=hBrouillon();if(!b)return false;hDebut(b.engin);hEtape=b.etape;hVals=b.vals;hSaisie=b.saisie;if(SITES.includes(b.site)&&b.site!==site&&!siteBloque()){site=b.site;ecrire('site',site)}hAfficher();return true}
 // Ouvre l'engin scanné ; reprend sa saisie en cours s'il y en a une
 // L'étiquette indique le site de l'engin : on prévient si l'agent n'est pas sur ce site
-function hOuvrir(e,s=''){if(SITES.includes(s)&&s!==site){if(siteBloque()){hDebut('');hAccueil();return hInfo(`${e} est à ${s}. Ce téléphone est bloqué sur ${site}.`,'ko')}if(!confirm(`${e} est un engin de ${s}. Passer sur ${s} ?`)){hDebut('');return hAccueil()}site=s;ecrire('site',s);alertes()}
+function hOuvrir(e,s=''){if(SITES.includes(s)&&s!==site){if(siteBloque()){hDebut('');hAccueil();return hInfo(`${e} est à ${s}. Vous êtes sur ${site} : quittez pour changer de site.`,'ko')}if(!confirm(`${e} est un engin de ${s}. Passer sur ${s} ?`)){hDebut('');return hAccueil()}site=s;ecrire('site',s);alertes()}
  const b=hBrouillon();if(b&&b.etape){if(b.engin===e)return hReprendre();if(!confirm(`Plein en cours sur ${b.engin}. L'abandonner ?`))return hReprendre()}ecrire('h_brouillon','');hDebut(e);hAfficher()}
-function hTexteRetour(){$('hRetour').textContent=role==='cariste'?'CAMIONS':'Changer'}
+function hTexteRetour(){$('hRetour').textContent=role==='cariste'?'CAMIONS':'QUITTER'}
 function ouvrirHeures(engin='',scan=false,s=''){montrer('heures');garderAllume();hTexteRetour();alertes();viderHeures();
  if(engin)return hOuvrir(nomEngin(engin),s);if(hReprendre())return;hDebut('');scan?scanner():hAccueil()}
 $('hRetour').onclick=()=>{if(!hEtape)ecrire('h_brouillon','');if(role!=='cariste')return changer();demarrer()};
 $('hPrec').onclick=()=>{hEtape--;hSaisie=String(hVals.pop()).replace('.',',');hConfirmer=false;hGarder();hAfficher()};
 function hAttente(){const n=hFile().length;return n?`${n} relevé${n>1?'s':''} à transmettre${lire('h_flux')?'':'. Scannez le QR code du responsable'}`:''}
-function hAccueil(){hDebut('');hVoir('hScanner');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').innerHTML=DEUX+'SCAN';$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');
+function hAccueil(){hDebut('');hVoir('hScanner');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').innerHTML=DEUX+'SCAN';$('hTitre').textContent=site;
  lire('h_flux')?hInfo(hAttente()||'Heures et gasoil',hAttente()?'ko':''):hInfo("Téléphone à relier : scannez d'abord le QR code du responsable",'ko')}
 function hAfficher(){
  const d=hDernier();$('hTitre').textContent=hEngin;
