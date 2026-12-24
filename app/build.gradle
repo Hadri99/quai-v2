@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+def cle = System.getenv('CLE_FICHIER')
+android {
+    namespace 'fr.cprrecyclage.quai'
+    compileSdk 34
+    defaultConfig { applicationId 'fr.cprrecyclage.quai'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        // Clé de l'entreprise si elle est fournie par les secrets du dépôt, sinon clé d'essai
+        stable { if (cle) { storeFile file(cle); storePassword System.getenv('CLE_MOT_DE_PASSE'); keyAlias 'quai'; keyPassword System.getenv('CLE_MOT_DE_PASSE') } }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig cle ? signingConfigs.stable : signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false }
+}

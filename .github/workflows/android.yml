@@ -1,0 +1,31 @@
+name: Application Android
+on: { push: { branches: [android] }, workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Clé de signature
+        env: { CLE: '${{ secrets.CLE_ANDROID }}' }
+        run: if [ -n "$CLE" ]; then echo "$CLE" | base64 -d > "$RUNNER_TEMP/quai.jks"; echo "CLE_FICHIER=$RUNNER_TEMP/quai.jks" >> "$GITHUB_ENV"; fi
+      - name: Fabriquer
+        env: { CLE_MOT_DE_PASSE: '${{ secrets.CLE_ANDROID_MOT_DE_PASSE }}' }
+        run: gradle --no-daemon assembleDebug assembleRelease 2>&1 | tee fabrication.txt; exit ${PIPESTATUS[0]}
+      - name: Accélération
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Essai en veille
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_5, disable-animations: false, script: bash essai/essai.sh }
+      - name: Déposer les résultats
+        if: always()
+        run: |
+          mkdir -p resultats; cp fabrication.txt resultats/ 2>/dev/null; cp app/build/outputs/apk/release/app-release.apk resultats/quai.apk 2>/dev/null
+          cd resultats && git init -q -b android-resultats && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Essai ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-resultats
