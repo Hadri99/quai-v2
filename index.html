@@ -199,10 +199,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;gard
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reload();$('version').textContent=VERSION;
 // Site, puis rôle, puis l'écran du rôle. Tout est mémorisé : un téléphone par agent.
-let enginAttendu='';
-function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('engin')){enginAttendu=h.get('engin');history.replaceState(null,'',location.pathname)}
+let enginAttendu='',siteAttendu='';
+function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('engin')){enginAttendu=h.get('engin');siteAttendu=h.get('site')||'';history.replaceState(null,'',location.pathname)}
  if(!SITES.includes(site))return montrer('sites');if(!['cariste','pelle'].includes(role))return montrer('roles');
- if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e)}if(role==='pelle')return ouvrirHeures();
+ if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e,false,siteAttendu)}if(role==='pelle')return ouvrirHeures();
  if(!jeton||!chat){montrer('');return demanderCle('Demandez le QR code à l’exploitation')}ouvrirCamions()}
 $('heuresChariot').onclick=()=>ouvrirHeures('',true);
 $('scanCle').onclick=()=>{$('debut').hidden=true;ouvrirHeures('',true)};

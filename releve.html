@@ -28,16 +28,16 @@ const relier=()=>{const f=lire('h_config');if(f&&f!==lire('h_flux'))ecrire('h_fl
 hTexteRetour=()=>{$('hRetour').hidden=!hEngin};
 {const voir=hVoir;hVoir=(...ids)=>{voir(...ids);$('pSites').hidden=$('pEngins').hidden=true}}
 hAccueil=()=>{hDebut('');hVoir();hTexteRetour();$('pSites').hidden=$('pEngins').hidden=false;$('hTitre').textContent='Heures et gasoil';
- lire('h_flux')?hInfo(hAttente()||'Choisissez le site, puis l’engin',hAttente()?'ko':''):hInfo("Ce PC n'est pas relié à Excel : utilisez le lien « autre PC » de la page de configuration",'ko');
+ lire('h_flux')?hInfo(hAttente()||(SITES.includes(site)?'Choisissez l’engin':'Choisissez le site'),hAttente()?'ko':''):hInfo("Ce PC n'est pas relié à Excel : utilisez le lien « autre PC » de la page de configuration",'ko');
  $('pSites').replaceChildren(...SITES.map(v=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',v===site);b.onclick=()=>{site=v;ecrire('m_site',v);hAccueil()};return b}));
- const l=lire('h_engins').split('\n').filter(Boolean),p=hBrouillon(),e=[];
+ const l=lireParc().filter(x=>site&&(!x.site||x.site===site)).map(x=>x.nom),p=hBrouillon(),e=[];
  if(p&&p.etape){const b=document.createElement('button');b.className='orange large';b.textContent='PLEIN EN COURS : '+p.engin;b.onclick=()=>hReprendre();e.push(b)}
- for(const n of l.length?l:['PELLE 1','CHARIOT 1','CHARIOT 2']){const b=document.createElement('button');b.className='bleu';b.textContent=n;b.onclick=()=>SITES.includes(site)?hOuvrir(n):hInfo('Choisissez d’abord BRAILLE ou LUSSAC','ko');e.push(b)}
+ for(const n of l){const b=document.createElement('button');b.className='bleu';b.textContent=n;b.onclick=()=>hOuvrir(n);e.push(b)}
  $('pEngins').replaceChildren(...e)};
 $('hRetour').onclick=()=>{if(!hEtape)ecrire('h_brouillon','');hAccueil()};
 // Le clavier du PC marche aussi
 addEventListener('keydown',e=>{if($('hPave').hidden||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='.'?',':e.key;
  if(/^[0-9,]$/.test(k)){e.preventDefault();hTaper(k)}else if(k==='Backspace'){e.preventDefault();hTaper('')}else if(k==='Enter'){e.preventDefault();if(!e.repeat&&!$('hEnvoyer').disabled)$('hEnvoyer').click()}});
-addEventListener('storage',e=>{if(['h_engins','h_config'].includes(e.key)){relier();if($('hPave').hidden&&!hFait)hAccueil()}});
+addEventListener('storage',e=>{if(['h_parc','h_config'].includes(e.key)){relier();if($('hPave').hidden&&!hFait)hAccueil()}});
 hAccueil();viderHeures();
 </script></body></html>
