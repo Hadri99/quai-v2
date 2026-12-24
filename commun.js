@@ -51,11 +51,11 @@ const RANGEMENT={scope:'{"type":"default"}',language_code:'eo'};
 const nomPropre=t=>t.normalize('NFC').toUpperCase().replace(/[^\p{L}' -]/gu,'').replace(/\s+/g,' ').trim().slice(0,20);
 async function empreinte(nom,code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(['quai',jeton.split(':')[0],nom,code].join('|')));return[...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function lireEquipe(){const j=await tg('getMyCommands',RANGEMENT,{delai:15000});if(!j.ok)throw Error(j.error_code===401||j.error_code===404?'cle':'Refus de Telegram');
- const e={admin:'',actif:false,gens:{},photos:0,bennes:[]};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(c==='bennes')e.bennes=d.split(',').filter(Boolean);else if(c==='onglets')e.photos=parseInt(d.slice(i+1))||0;else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
-const triee=e=>JSON.stringify([e.admin||'-',e.actif,e.photos||0,[...(e.bennes||[])].sort(),Object.entries(e.gens).sort()]);
+ const e={admin:'',actif:false,gens:{},photos:0,ongletN:0,bennes:[],nettoyages:[]};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(c==='bennes')e.bennes=d.split(',').filter(Boolean);else if(c==='nettoyages')e.nettoyages=d.split(',').filter(Boolean);else if(c==='onglet_nettoyage')e.ongletN=parseInt(d.slice(i+1))||0;else if(c==='onglets')e.photos=parseInt(d.slice(i+1))||0;else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
+const triee=e=>JSON.stringify([e.admin||'-',e.actif,e.photos||0,e.ongletN||0,[...(e.bennes||[])].sort(),[...(e.nettoyages||[])].sort(),Object.entries(e.gens).sort()]);
 // Écrit puis relit : on n'annonce un succès que si Telegram a bien gardé l'équipe
-async function ecrireEquipe(e){const n=Object.entries(e.gens);if(n.length>90)throw Error('Équipe pleine (90 prénoms)');e.bennes=(e.bennes||[]).filter(x=>e.gens[x]);const bn=e.bennes.join(',');if(bn.length>250)throw Error('Trop d’agents avec le bouton benne');
- const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin||'-'} ${e.actif?'ACTIF':'INACTIF'}`},...(e.photos?[{command:'onglets',description:'PHOTOS '+e.photos}]:[]),...(bn?[{command:'bennes',description:bn}]:[]),...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
+async function ecrireEquipe(e){const n=Object.entries(e.gens);if(n.length>90)throw Error('Équipe pleine (90 prénoms)');e.bennes=(e.bennes||[]).filter(x=>e.gens[x]);e.nettoyages=(e.nettoyages||[]).filter(x=>e.gens[x]);const bn=e.bennes.join(','),ne=e.nettoyages.join(',');if(bn.length>250||ne.length>250)throw Error('Trop d’agents avec ce bouton');
+ const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin||'-'} ${e.actif?'ACTIF':'INACTIF'}`},...(e.photos?[{command:'onglets',description:'PHOTOS '+e.photos}]:[]),...(e.ongletN?[{command:'onglet_nettoyage',description:'NETTOYAGE '+e.ongletN}]:[]),...(bn?[{command:'bennes',description:bn}]:[]),...(ne?[{command:'nettoyages',description:ne}]:[]),...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
  if(!j.ok)throw Error('Refus de Telegram : '+(j.description||''));
  for(let i=0;i<4;i++){const r=await lireEquipe();if(triee(r)===triee(e))return r;await attendre(800)}throw Error("L'équipe n'a pas été gardée par Telegram, réessayez")}
 // --- Onglets (sujets) du groupe : les photos partent dans PHOTOS. Onglet supprimé ou sujets coupés : envoi normal, rien n'est perdu.
@@ -67,11 +67,21 @@ async function creerOnglets(secours){let c;
   if(c.result.is_forum)break;await tg('sendChatAction',{action:'typing'},{delai:15000});if(chat===avant)break}
  if(!c.result.is_forum)throw Error(`Telegram répond que les Sujets ne sont pas activés sur le groupe « ${c.result.title||'?'} ». Vérifiez que c'est bien ce groupe, attendez 1 minute et réessayez`);
  const e=await lireEquipe(),droit=j=>{if(/right|admin/i.test(j.description||''))throw Error('Donnez au bot le droit « Gérer les sujets » (administrateurs du groupe)');throw Error('Refus de Telegram : '+(j.description||''))};
- if(e.photos){const j=await tg('editForumTopic',{message_thread_id:e.photos,name:'PHOTOS'});if(!j.ok&&!/not.?modified/i.test(j.description||'')){if(/right|admin/i.test(j.description||''))droit(j);e.photos=0}}
- if(!e.photos){const j=await tg('createForumTopic',{name:'PHOTOS'});if(!j.ok)droit(j);e.photos=j.result.message_thread_id;await ecrireEquipe(e)}
+ for(const[k,name]of[['photos','PHOTOS'],['ongletN','NETTOYAGE']]){
+  if(e[k]){const j=await tg('editForumTopic',{message_thread_id:e[k],name});if(!j.ok&&!/not.?modified/i.test(j.description||'')){if(/right|admin/i.test(j.description||''))droit(j);e[k]=0}}
+  if(!e[k]){const j=await tg('createForumTopic',{name});if(!j.ok)droit(j);e[k]=j.result.message_thread_id;await ecrireEquipe(e)}}
  const g=await tg('editGeneralForumTopic',{name:'DEMANDES'});if(!g.ok&&!/not.?modified/i.test(g.description||''))droit(g);
  // Nouveau groupe : la liste épinglée n'a pas suivi, on la republie à partir de celle de ce PC
  await modifierListe(l=>l,secours)}
+// --- Nettoyage : dernière photo de chaque zone, rangée à part dans les réglages du bot. Une zone est faite si sa photo est du jour.
+const ZONES=[['avant_presse','AVANT PRESSE'],['arriere_presse','ARRIÈRE PRESSE'],['chariot_avant','CHARIOT AVANT']],SITE_NETTOYAGE='LUSSAC',CASIER={scope:'{"type":"all_private_chats"}',language_code:'eo'};
+async function lireNettoyage(){const j=await tg('getMyCommands',CASIER,{delai:15000});if(!j.ok)throw Error('Refus de Telegram');const r={};
+ for(const{command:c,description:d}of j.result){const[jour,heure,photo,...n]=d.split(' ');if(ZONES.some(z=>z[0]===c)&&photo)r[c]={jour,heure,photo,nom:n.join(' ')}}return r}
+// Relit après écriture et recommence si un autre téléphone a écrit au même moment. La photo la plus récente gagne.
+async function noterNettoyage(zone,v){const t=x=>x?x.jour+x.heure:'';
+ for(let i=0;i<6;i++){const e=await lireNettoyage();if(e[zone]&&(e[zone].photo===v.photo||t(e[zone])>t(v)))return e;e[zone]=v;
+  const j=await tg('setMyCommands',{...CASIER,commands:JSON.stringify(Object.entries(e).map(([command,x])=>({command,description:[x.jour,x.heure,x.photo,x.nom].join(' ').trim().slice(0,256)})))});if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
+ throw Error('Occupé, réessayez')}
 // --- Relevés d'heures : l'adresse du flux Power Automate n'est jamais écrite dans le code
 function fluxValide(u){try{const x=new URL(u);return x.protocol==='https:'&&/\.(logic\.azure\.com|api\.powerplatform\.com)$/.test(x.hostname)}catch{return false}}
 const nouvelId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -115,7 +125,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v39';
+const VERSION='v40';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
