@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relevé heures et GNR - PC</title><meta name="referrer" content="no-referrer"><link rel="icon" href="icone.png"><link rel="stylesheet" href="commun.css">
+<style>
+#heures{height:100dvh;max-width:520px;margin:auto;padding:8px;display:flex;flex-direction:column;gap:10px}
+.haut{display:flex;gap:10px;align-items:center;justify-content:space-between}.haut h1{font-size:28px;margin:0;overflow-wrap:anywhere}.haut button{min-height:56px;padding:0 18px;font-size:18px;flex:none}
+#pSites{display:grid;grid-template-columns:1fr 1fr;gap:10px}#pSites button{min-height:60px;font-size:20px;background:#3a444f}#pSites button[aria-pressed=true]{background:#0b63d6;box-shadow:0 0 0 3px #fff}
+#pEngins{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(84px,auto);gap:10px;align-content:start;padding:3px}#pEngins button{font-size:22px;padding:8px;overflow-wrap:anywhere}#pEngins .large{grid-column:1/3}
+#hValeur{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:12px;background:#fff;color:#101418;font-size:38px;font-weight:800}
+#hPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#hPave button{background:#3a444f;font-size:32px;min-height:0}#hPave button:hover{background:#50606f}#hPave .eff{font-size:17px}
+#hActions{display:flex;gap:10px}#hActions:not(:has(>:not([hidden]))){display:none}#hEnvoyer{flex:2;min-height:76px;font-size:26px}#hPrec{flex:1;font-size:19px}#hScanner{min-height:84px;font-size:24px}.orange{background:#8a4b00}
+</style></head><body>
+<section id="heures"><div class="haut"><h1 id="hTitre"></h1><button class="gris" id="hRetour">ENGINS</button></div>
+<p id="hInfo" class="info" role="status"></p><div id="pSites" role="group" aria-label="Site"></div><div id="pEngins"></div>
+<div id="hScan" hidden><video id="hVideo"></video></div><output id="hValeur" hidden></output><div id="hPave" hidden></div>
+<div id="hActions"><button class="gris" id="hPrec" hidden>RETOUR</button><button class="vert" id="hEnvoyer" hidden></button></div><button class="bleu" id="hScanner" hidden></button></section>
+<button id="heuresChariot" hidden></button>
+<script src="commun.js"></script>
+<script>
+// Version PC de l'écran « heures et gasoil » du téléphone : même code (heures.js), l'engin est choisi au lieu d'être scanné
+const POSTE='ce PC', role='pc';
+let site=lire('m_site')||lire('site');
+const montrer=()=>{},garderAllume=()=>{},alertes=()=>{},demarrer=()=>{};
+const relier=()=>{const f=lire('h_config');if(f&&f!==lire('h_flux'))ecrire('h_flux',f)};relier();
+</script>
+<script src="heures.js"></script>
+<script>
+hTexteRetour=()=>{$('hRetour').hidden=!hEngin};
+{const voir=hVoir;hVoir=(...ids)=>{voir(...ids);$('pSites').hidden=$('pEngins').hidden=true}}
+hAccueil=()=>{hDebut('');hVoir();hTexteRetour();$('pSites').hidden=$('pEngins').hidden=false;$('hTitre').textContent='Heures et gasoil';
+ lire('h_flux')?hInfo(hAttente()||'Choisissez le site, puis l’engin',hAttente()?'ko':''):hInfo("Ce PC n'est pas relié à Excel : utilisez le lien « autre PC » de la page de configuration",'ko');
+ $('pSites').replaceChildren(...SITES.map(v=>{const b=document.createElement('button');b.textContent=v;b.setAttribute('aria-pressed',v===site);b.onclick=()=>{site=v;ecrire('m_site',v);hAccueil()};return b}));
+ const l=lire('h_engins').split('\n').filter(Boolean),p=hBrouillon(),e=[];
+ if(p&&p.etape){const b=document.createElement('button');b.className='orange large';b.textContent='PLEIN EN COURS : '+p.engin;b.onclick=()=>hReprendre();e.push(b)}
+ for(const n of l.length?l:['PELLE 1','CHARIOT 1','CHARIOT 2']){const b=document.createElement('button');b.className='bleu';b.textContent=n;b.onclick=()=>SITES.includes(site)?hOuvrir(n):hInfo('Choisissez d’abord BRAILLE ou LUSSAC','ko');e.push(b)}
+ $('pEngins').replaceChildren(...e)};
+$('hRetour').onclick=()=>{if(!hEtape)ecrire('h_brouillon','');hAccueil()};
+// Le clavier du PC marche aussi
+addEventListener('keydown',e=>{if($('hPave').hidden||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key==='.'?',':e.key;
+ if(/^[0-9,]$/.test(k)){e.preventDefault();hTaper(k)}else if(k==='Backspace'){e.preventDefault();hTaper('')}else if(k==='Enter'){e.preventDefault();if(!e.repeat&&!$('hEnvoyer').disabled)$('hEnvoyer').click()}});
+addEventListener('storage',e=>{if(['h_engins','h_config'].includes(e.key)){relier();if($('hPave').hidden&&!hFait)hAccueil()}});
+hAccueil();viderHeures();
+</script></body></html>

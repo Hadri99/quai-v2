@@ -7,7 +7,7 @@
 #etiquettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.et{background:#fff;color:#000;padding:12px;text-align:center;border:1px dashed #888;break-inside:avoid}.et svg{width:100%;height:auto;display:block}.et b{font-size:24px;overflow-wrap:anywhere}.et span{display:block;font-size:14px}
 @media print{.et button,.seule .et:not(.choisie){display:none!important}body{background:#fff}main>*:not(#etiquettes){display:none!important}main{max-width:none;padding:0}#etiquettes{grid-template-columns:1fr 1fr}}</style></head><body>
 <main><h1>Relevés d'heures : configuration</h1>
-<h2>Saisie manuelle : heures et GNR</h2><div id="zoneManuel"></div>
+<h2>Saisie manuelle : heures et GNR</h2><iframe src="releve.html" title="Relevé heures et GNR" class="cadre"></iframe>
 <h2>1. Le flux</h2><label for="flux">Adresse secrète du flux Power Automate</label><input id="flux" type="password" autocomplete="off">
 <button class="gris" id="tester">TESTER LE FLUX</button><p id="info" class="info" role="status">Le test ajoute une ligne « TEST » dans Excel.</p>
 <h2>2. Les étiquettes des engins (à imprimer et coller)</h2><form id="ajout"><label for="engin">Nom du nouvel engin</label><input id="engin" maxlength="40" placeholder="PELLE 2" autocomplete="off"><button class="bleu">AJOUTER CET ENGIN</button></form><p id="infoEngin" class="info" role="status" hidden></p>
@@ -16,7 +16,7 @@
 <button class="gris" id="tel">QR CODE TÉLÉPHONE PELLE</button><div id="zoneQr" hidden></div>
 <h2>4. Relier un autre PC de l'exploitation</h2><p class="info">Pour la saisie manuelle depuis un autre poste. Envoyez ce lien seulement à la personne concernée : il contient l'adresse secrète.</p>
 <button class="gris" id="lienPc">COPIER LE LIEN POUR UN AUTRE PC</button></main>
-<script src="commun.js"></script><script src="qrcode.js"></script><script src="manuel.js"></script>
+<script src="commun.js"></script><script src="qrcode.js"></script>
 <script>
 const base=new URL('./',location.href).href,svg=(p,n)=>{const q=qrcode(0,n);q.addData(base+'#'+new URLSearchParams(p));q.make();return q.createSvgTag({scalable:true,margin:8})};
 function info(t,c=''){$('info').textContent=t;$('info').className='info '+c}
@@ -31,8 +31,7 @@ let engins=lire('h_engins').split('\n').map(nom).filter(Boolean);
 if(!lire('h_engins_v2')){engins=[...new Set(['PELLE 1','CHARIOT 1','CHARIOT 2',...engins])];ecrire('h_engins_v2','1');ecrire('h_engins',engins.join('\n'))}
 function infoEngin(t,c=''){$('infoEngin').hidden=false;$('infoEngin').textContent=t;$('infoEngin').className='info '+c}
 function imprimer(carte){$('etiquettes').classList.toggle('seule',!!carte);for(const e of document.querySelectorAll('.et'))e.classList.toggle('choisie',e===carte);print()}
-installerManuel($('zoneManuel'));
-function dessiner(){mEngins();$('etiquettes').replaceChildren(...engins.map(n=>{const d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span'),p=document.createElement('button'),x=document.createElement('button');
+function dessiner(){$('etiquettes').replaceChildren(...engins.map(n=>{const d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span'),p=document.createElement('button'),x=document.createElement('button');
   d.className='et';d.innerHTML=svg({engin:n},'M');b.textContent=n;t.textContent="Relevé d'heures : à scanner dans l'app";p.className='gris';p.textContent='Imprimer';p.setAttribute('aria-label','Imprimer '+n);p.onclick=()=>imprimer(d);
   x.className='ret';x.textContent='Retirer';x.setAttribute('aria-label','Retirer '+n);x.onclick=()=>{if(confirm(`Retirer ${n} de cette page ?\nLes relevés dans Excel ne sont pas supprimés.`)){engins=engins.filter(y=>y!==n);garder()}};
   d.append(b,t,p,x);return d}));$('imprimer').hidden=!engins.length}

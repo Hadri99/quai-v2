@@ -27,9 +27,9 @@ function hAccueil(){hDebut('');hVoir('hScanner');hTexteRetour();$('hScanner').cl
 function hAfficher(){
  const d=hDernier();$('hTitre').textContent=hEngin;
  if(d&&hFait){hVoir('hValeur','hScanner');hTexteRetour();$('hValeur').textContent=hResultat;$('hValeur').style.fontSize='27px';
-  $('hScanner').className='bleu';$('hScanner').textContent='AUTRE SAISIE';const a=hAttente();return hInfo(a?'Gardé sur le téléphone. '+a:`Enregistré à ${d.heure}`,a?'ko':'ok')}
+  $('hScanner').className='bleu';$('hScanner').textContent='AUTRE SAISIE';const a=hAttente();return hInfo(a?`Gardé sur ${typeof POSTE==='undefined'?'le téléphone':POSTE}. `+a:`Enregistré à ${d.heure}`,a?'ko':'ok')}
  hVoir('hValeur','hPave','hEnvoyer',...(hEtape?['hPrec']:[]));$('hValeur').style.fontSize='';hTexteRetour();$('hEnvoyer').className='vert';const pas=`${hEtape+1}/3 · `,v=parseFloat(hSaisie.replace(',','.'));
- if(!hConfirmer)hInfo(pas+(hEtape===0?(d?`Dernier sur ce téléphone : ${hNb(d.v)} h (${d.date===hJour()?"aujourd'hui":d.date.slice(8)+'/'+d.date.slice(5,7)}${d.heure?' à '+d.heure:''})`:"Tapez les heures du compteur de l'engin")
+ if(!hConfirmer)hInfo(pas+(hEtape===0?(d?`Dernier sur ${typeof POSTE==='undefined'?'ce téléphone':POSTE} : ${hNb(d.v)} h (${d.date===hJour()?"aujourd'hui":d.date.slice(8)+'/'+d.date.slice(5,7)}${d.heure?' à '+d.heure:''})`:"Tapez les heures du compteur de l'engin")
   :hEtape===1?'Pompe AVANT le plein':v>hVals[1]?`${hNb(v-hVals[1])} litres`:`Faites le plein, puis pompe APRÈS (début : ${hNb(hVals[1])})`));
  $('hValeur').textContent=hSaisie?hSaisie+(hEtape?' L':' h'):['Heures ?','Début pompe ?','Fin pompe ?'][hEtape];$('hEnvoyer').textContent=hConfirmer?'CONFIRMER':hEtape<2?'SUIVANT':'ENVOYER';$('hEnvoyer').disabled=!hSaisie}
 function hTaper(c){hConfirmer=false;
