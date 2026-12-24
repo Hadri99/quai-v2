@@ -20,6 +20,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Surveille la liste des camions quand l'app n'est pas à l'écran, et alerte jusqu'à VU. */
 public class VeilleService extends Service {
@@ -53,7 +54,7 @@ public class VeilleService extends Service {
                 .addAction(new Notification.Action.Builder(null, "ARRÊTER", service(ARRET, 3)).build()).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID_VEILLE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(ID_VEILLE, n);
         String action = i == null ? null : i.getAction();
-        if (VU.equals(action)) { Etat.marquerVus(this, enCours); finAlerte(); }
+        if (VU.equals(action)) { Etat.marquerVus(this, enCours); finAlerte(); reveiller(); }
         if (VISIBLE.equals(action)) finAlerte();
         if (ARRET.equals(action) || !Etat.configure(this)) { finAlerte(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
         if (fil == null) { verrou.acquire(); fil = new Thread(this::surveiller, "veille"); fil.start(); }
@@ -70,24 +71,50 @@ public class VeilleService extends Service {
     private void surveiller() {
         while (fil == Thread.currentThread()) {
             long pause = 10000;
+            try { direVus(); } catch (InterruptedException e) { return; } catch (Exception e) { pause = 5000; }
             if (!Etat.appVisible) {
                 try {
                     List<Etat.Camion> l = Etat.aVoir(this, chat());
                     if (l != null && !Etat.appVisible) { if (l.isEmpty()) finAlerte(); else alerter(l); }
                 } catch (InterruptedException e) { return; } catch (Exception e) { pause = 20000; }
             }
-            try { Thread.sleep(pause); } catch (InterruptedException e) { return; }
+            synchronized (signal) {
+                if (!reveille) try { signal.wait(pause); } catch (InterruptedException e) { return; }
+                reveille = false;
+            }
         }
     }
 
-    /** Lit le groupe Telegram ; suit le changement d'identifiant du groupe. */
-    private JSONObject chat() throws Exception {
+    private final Object signal = new Object();
+    private boolean reveille;
+    private void reveiller() { synchronized (signal) { reveille = true; signal.notifyAll(); } }
+
+    /** Un seul VU suffit pour le site : l'inscrit dans la liste partagée, puis relit pour vérifier. */
+    private void direVus() throws Exception {
+        for (int essai = 0; essai < 6; essai++) {
+            Set<String> cles = Etat.aDire(this);
+            if (cles.isEmpty()) return;
+            JSONObject m = Etat.epingle(this, chat());
+            if (m == null) return;
+            String avant = m.optString("text"), apres = Etat.avecVu(avant, cles, Etat.prefs(this).getString("nom", ""));
+            if (apres.equals(avant)) { Etat.dits(this, cles); return; }
+            appeler("editMessageText", "&message_id=" + m.getLong("message_id") + "&text=" + URLEncoder.encode(apres, "UTF-8"));
+            Thread.sleep(700 + (long) (Math.random() * 600));
+        }
+    }
+
+    private JSONObject chat() throws Exception { return appeler("getChat", "").getJSONObject("result"); }
+
+    /** Appelle Telegram ; suit le changement d'identifiant du groupe. */
+    private JSONObject appeler(String methode, String champs) throws Exception {
         SharedPreferences p = Etat.prefs(this);
         String base = BuildConfig.DEBUG ? p.getString("api", "https://api.telegram.org") : "https://api.telegram.org";
-        String url = base + "/bot" + p.getString("jeton", "") + "/getChat?chat_id=" + URLEncoder.encode(p.getString("chat", ""), "UTF-8");
+        String url = base + "/bot" + p.getString("jeton", "") + "/" + methode;
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         try {
             h.setConnectTimeout(15000); h.setReadTimeout(15000);
+            h.setDoOutput(true);
+            h.getOutputStream().write(("chat_id=" + URLEncoder.encode(p.getString("chat", ""), "UTF-8") + champs).getBytes("UTF-8"));
             int code = h.getResponseCode();
             InputStream f = code < 400 ? h.getInputStream() : h.getErrorStream();
             ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -96,7 +123,7 @@ public class VeilleService extends Service {
             JSONObject j = new JSONObject(o.toString("UTF-8")), q = j.optJSONObject("parameters");
             if (q != null && q.has("migrate_to_chat_id")) p.edit().putString("chat", String.valueOf(q.getLong("migrate_to_chat_id"))).apply();
             if (!j.optBoolean("ok")) { Thread.sleep(q == null ? 0 : Math.min(60, q.optLong("retry_after")) * 1000); throw new java.io.IOException("refus " + code); }
-            return j.getJSONObject("result");
+            return j;
         } finally { h.disconnect(); }
     }
 

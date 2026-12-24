@@ -6,12 +6,12 @@ python3 telegram.py >/dev/null 2>&1 & T=$!
 dire(){ echo "$*" | tee -a $R/journal.txt; }
 haut(){ adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "$P/[.A-Za-z]+|[a-z.]+/[.A-Za-z]+" | head -1; }
 reveil(){ adb shell dumpsys power | grep -m1 -oE "mWakefulness=[A-Za-z]+"; }
-vibre(){ adb shell dumpsys audio > $R/audio.txt; echo "$(grep -cE 'AudioPlaybackConfiguration.*state:started.*USAGE_ALARM' $R/audio.txt) piste, vibration $(adb shell dumpsys vibrator_manager | tee $R/vibreur.txt | grep -cE 'isVibrating=true|mCurrentVibration=.*'$P)"; }
+vibre(){ adb shell dumpsys audio > $R/audio.txt; (adb shell dumpsys vibrator_manager; adb shell dumpsys vibrator) > $R/vibreur.txt 2>&1; echo "$(grep -cE 'AudioPlaybackConfiguration.*state:started.*USAGE_ALARM' $R/audio.txt) piste, vibration $(grep -A3 mCurrentVibration $R/vibreur.txt | grep -cE 'status: running|mStatus=RUNNING|opPkg'  | sed 's/^[1-9].*/oui/;s/^0/non/')"; }
 adb install -r -g ../sortie/quai-essai.apk >/dev/null && dire "installation ok, Android $(adb shell getprop ro.build.version.release)"
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
 cat > quai.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><string name="jeton">42:ESSAI</string><string name="chat">-1</string><string name="site">BRAILLE</string><string name="role">cariste</string><string name="acquis">[]</string><string name="api">http://10.0.2.2:8080</string></map>
+<map><string name="jeton">42:ESSAI</string><string name="chat">-1</string><string name="site">BRAILLE</string><string name="role">cariste</string><string name="nom">KARIM</string><string name="acquis">[]</string><string name="api">http://10.0.2.2:8080</string></map>
 X
 adb push quai.xml /data/local/tmp/ >/dev/null; adb shell "run-as $P mkdir -p shared_prefs; cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
 adb shell wm size 480x960; adb shell wm density 213; adb shell locksettings set-pin 1234 >/dev/null; for x in CAMERA POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
@@ -25,9 +25,10 @@ printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE |
 dire "nouveau camion : $(reveil), ecran : $(haut), son : $(vibre)"
 adb exec-out screencap -p > $R/2-alerte.png; cp $R/audio.txt $R/audio-alerte.txt; cp $R/vibreur.txt $R/vibreur-alerte.txt; sleep 12; dire "12 s plus tard : son $(vibre), ecran $(haut)"
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="VU"[^>]*bounds="\[[0-9,]+\]\[[0-9,]+\]"' | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $B
-adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 4; dire "apres VU : son $(vibre), ecran $(haut), verrouille : $(adb shell dumpsys window | grep -m1 -oE "mDreamingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+")"; adb exec-out screencap -p > $R/3-apres-vu.png
+adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 6; dire "liste partagee apres VU : $(tail -1 liste.txt)";  dire "apres VU : son $(vibre), ecran $(haut), verrouille : $(adb shell dumpsys window | grep -m1 -oE "mDreamingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+")"; adb exec-out screencap -p > $R/3-apres-vu.png
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent SLEEP; sleep 26; dire "20 s apres VU : $(reveil) (ne doit pas resonner)"
-printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05' > liste.txt; sleep 16; dire "2e camion : $(reveil), ecran $(haut)"
+printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05' > liste.txt; sleep 16; dire "2e camion : $(reveil), ecran $(haut), son $(vibre)"
+printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05 | - | - | VU ALI' > liste.txt; sleep 14; dire "VU par un collegue : son $(vibre), ecran $(haut)"
 printf 'CAMIONS À CHARGER\n(aucun)' > liste.txt; sleep 14; dire "camion retire : son $(vibre), ecran $(haut)"
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > $R/erreurs.txt; dire "plantages : $(grep -c FATAL $R/erreurs.txt)"
 kill $T; exit 0
