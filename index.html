@@ -171,12 +171,13 @@ async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||
   if(fond)return;
   await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
  }catch(e){if(fond)return;if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
-// Demande de vidage de la benne déchet : message dans le groupe (onglet DEMANDES). Bouton réservé au site BRAILLE et aux agents choisis par l'exploitation.
+// Demande de vidage de la benne déchet : alerte sur l'écran exploitation, et message dans le groupe (onglet DEMANDES). Bouton réservé au site BRAILLE et aux agents choisis par l'exploitation.
 const BENNE='<svg class="ico" viewBox="0 0 64 48" aria-hidden="true"><path d="M3 12h39l-6 28H13L3 24zM42 12l16-4 3 13-13 17-12 2M5 26h34"/><path d="M16 12v8M29 12v8"/><path fill="#fff" d="M42 13 58 9l2 12-12 16-11 2z"/></svg>';
 let benneEnCours=false,benneFin=0;
 function afficherBenne(){const b=$('benne');$('nettoyer').hidden=!(site===SITE_NETTOYAGE&&nom&&connecte()&&(equipe.nettoyages||[]).includes(nom));b.hidden=!(site==='BRAILLE'&&nom&&connecte()&&(equipe.bennes||[]).includes(nom));if(benneEnCours)return;const fait=Date.now()<benneFin;b.disabled=fait;b.className='vert';b.setAttribute('aria-label',fait?'Demande envoyée':'Demander le vidage de la benne');if(fait)b.textContent='DEMANDE ENVOYÉE';else b.innerHTML=BENNE}
 $('benne').onclick=async()=>{const b=$('benne');if(benneEnCours||b.disabled||!nom)return;benneEnCours=true;b.disabled=true;b.textContent='ENVOI…';let ok=false;
- try{ok=(await tg('sendMessage',{text:`${nom} demande le vidage de sa benne déchet, merci !`},{delai:20000})).ok}catch{}benneEnCours=false;
+ // L'écran exploitation d'abord : c'est lui qui compte. Le message Telegram suit, pour trace.
+ try{const r=releve('',0),d={jour:r.date,heure:r.heure,nom};await modifierBennes(l=>l.some(x=>x.nom===d.nom&&x.jour===d.jour&&x.heure===d.heure)?l:[...l.filter(x=>x.nom!==d.nom),d]);ok=true;tg('sendMessage',{text:`${nom} demande le vidage de sa benne déchet, merci !`},{delai:20000}).catch(()=>{})}catch{}benneEnCours=false;
  if(ok){benneFin=Date.now()+60000;if(navigator.vibrate)navigator.vibrate(80);afficherBenne();setTimeout(afficherBenne,60500)}else{b.disabled=false;b.className='orange';b.textContent='NON ENVOYÉ : RÉESSAYER'}};
 // --- Nettoyage : 3 zones à photographier dans la journée. La photo part aussitôt ; sans réseau elle est gardée et repart seule.
 let zone=null,etatN={},envoiN=false;try{etatN=JSON.parse(lire('nettoyage'))||{}}catch{}

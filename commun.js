@@ -82,6 +82,16 @@ async function noterNettoyage(zone,v){const t=x=>x?x.jour+x.heure:'';
  for(let i=0;i<6;i++){const e=await lireNettoyage();if(e[zone]&&(e[zone].photo===v.photo||t(e[zone])>t(v)))return e;e[zone]=v;
   const j=await tg('setMyCommands',{...CASIER,commands:JSON.stringify(Object.entries(e).map(([command,x])=>({command,description:[x.jour,x.heure,x.photo,x.nom].join(' ').trim().slice(0,256)})))});if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
  throw Error('Occupé, réessayez')}
+// --- Demandes de vidage de benne : une par agent, affichée côté exploitation jusqu'au clic sur « Vidée »
+const BENNES={scope:'{"type":"all_chat_administrators"}',language_code:'eo'};
+async function lireBennes(){const j=await tg('getMyCommands',BENNES,{delai:15000});if(!j.ok)throw Error('Refus de Telegram');
+ return j.result.filter(x=>/^b\d+$/.test(x.command)).map(x=>{const[jour,heure,...n]=x.description.split(' ');return{jour,heure,nom:n.join(' ')}}).sort((a,b)=>(a.jour+a.heure).localeCompare(b.jour+b.heure))}
+// f reçoit la liste et rend la nouvelle ; relit après écriture, comme pour les camions
+async function modifierBennes(f){const t=l=>JSON.stringify(l);
+ for(let i=0;i<6;i++){const l=await lireBennes(),n=f(l);if(t(n)===t(l))return l;
+  const j=n.length?await tg('setMyCommands',{...BENNES,commands:JSON.stringify(n.slice(-90).map((x,k)=>({command:'b'+(k+1),description:`${x.jour} ${x.heure} ${x.nom}`})))}):await tg('deleteMyCommands',BENNES);
+  if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
+ throw Error('Occupé, réessayez')}
 // --- Photos des chargements : références Telegram des photos de chaque camion, tant qu'il est dans la liste.
 const ALBUM={scope:'{"type":"all_group_chats"}',language_code:'eo'};
 const court=t=>{let h=2166136261;for(const c of new TextEncoder().encode(t))h=Math.imul(h^c,16777619)>>>0;return h.toString(36)};
@@ -138,7 +148,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v41';
+const VERSION='v42';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
