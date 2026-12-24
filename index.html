@@ -70,13 +70,13 @@ video{width:100%;height:100%;object-fit:contain}
 </main>
 <script src="commun.js"></script><script src="heures.js"></script>
 <script>
-let site=lire('site'),liste=[],camion=null,flux=null,occupe=false,envoiEnCours=false,miniUrl='',lampe=false,neuf=true,suivi={};
+let site=lire('site'),liste=[],camion=null,flux=null,envoiEnCours=false,miniUrl='',lampe=false,neuf=true,suivi={};
 try{liste=JSON.parse(lire('liste')||'[]')}catch{}
 try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
 // Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
 const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=>{suivi[k]={...suiviDe(k),...v};ecrire('suivi',JSON.stringify(suivi))};
 const pluriel=n=>n+(n>1?' photos':' photo');
-function montrer(id){for(const e of['connexion','sites','roles','heures','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='roles'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail'){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null}}
+function montrer(id){for(const e of['connexion','sites','roles','heures','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='roles'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail')fermerCamera()}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
@@ -181,29 +181,45 @@ function chiffre(c){if(!camion||envoiEnCours)return;const k=cleCamion(camion),v=
 $('pave').append(document.createElement('output'));$('pave').firstChild.setAttribute('aria-live','polite');
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.id='effacer';b.onclick=()=>chiffre(c);$('pave').append(b)}
 $('noter').onclick=()=>ouvrirPave();
-$('retour').onclick=()=>{if(!envoiEnCours&&!occupe)ouvrirCamions()};
-async function camera(){if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;lampe=false;dire('Caméra…');
- try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1440}}});
-  if($('travail').hidden)return f.getTracks().forEach(t=>t.stop());
-  flux=f;$('video').srcObject=f;const t=f.getVideoTracks()[0];$('lumiere').hidden=!(t.getCapabilities&&t.getCapabilities().torch);
-  const n=await compteur();dire(n?pluriel(n)+' à envoyer':'Prêt')
- }catch{compteur().catch(()=>{});dire('Caméra bloquée : autorisez-la dans le navigateur','ko')}}
+$('retour').onclick=()=>{if(!envoiEnCours)ouvrirCamions()};
+// Une seule ouverture à la fois : une ouverture dépassée est refermée aussitôt, sinon la caméra reste occupée.
+let essaiCam=0,ouvreCam=false,enregistre=0;const mesures={};
+const camPrete=()=>{const t=flux&&flux.getVideoTracks()[0];return!!t&&t.readyState==='live'&&!t.muted&&$('video').videoWidth>0};
+function fermerCamera(){essaiCam++;ouvreCam=false;if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$('video').srcObject=null}
+async function camera(){fermerCamera();const n=essaiCam,debut=performance.now();ouvreCam=true;lampe=false;dire('Caméra…');let err;
+ for(let k=0;k<4;k++){
+  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});
+   if(n!==essaiCam||$('travail').hidden){f.getTracks().forEach(t=>t.stop());return}
+   flux=f;const v=$('video'),t=f.getVideoTracks()[0];v.srcObject=f;v.play().catch(()=>{});$('lumiere').hidden=!(t.getCapabilities&&t.getCapabilities().torch);
+   t.onended=()=>{if(flux===f&&!$('travail').hidden&&!document.hidden)camera()};
+   for(let x=0;x<50&&n===essaiCam&&!camPrete();x++)await attendre(100);
+   if(n!==essaiCam)return;if(!camPrete()){f.getTracks().forEach(t=>t.stop());flux=null;throw Error('sans image')}
+   ouvreCam=false;mesurer('caméra',debut);const c=await compteur();if(n===essaiCam&&!envoiEnCours)dire(c?pluriel(c)+' à envoyer':'Prêt');return
+  }catch(e){err=e;if(n!==essaiCam)return;if(e.name==='NotAllowedError'||e.name==='NotFoundError')break;await attendre(400*(k+1));if(n!==essaiCam)return}}
+ ouvreCam=false;compteur().catch(()=>{});dire(err&&err.name==='NotAllowedError'?'Caméra bloquée : autorisez-la dans les réglages':'Caméra occupée : touchez PHOTO pour réessayer','ko')}
+function mesurer(q,t){mesures[q]=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';$('version').textContent=[VERSION,...Object.entries(mesures).map(x=>x.join(' '))].join(' · ')}
+// Image figée plus de 3 s : la caméra est relancée toute seule
+let imageAvant=-1,fige=0;setInterval(()=>{if($('travail').hidden||$('vue').hidden||document.hidden||ouvreCam||!flux||envoiEnCours){fige=0;return}
+ const t=$('video').currentTime;fige=t===imageAvant||!camPrete()?fige+1:0;imageAvant=t;if(fige>=3){fige=0;camera()}},1000);
 $('lumiere').onclick=async()=>{try{await flux.getVideoTracks()[0].applyConstraints({advanced:[{torch:!lampe}]});lampe=!lampe}catch{}};
-$('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$('video');if(occupe)return;if(!flux||!v.videoWidth){dire('Caméra pas prête','ko');return}
- occupe=true;
- try{const d=new Date(),p=x=>String(x).padStart(2,'0'),w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035);
-  const c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d');g.drawImage(v,0,0);
-  $('eclair').className='on';setTimeout(()=>$('eclair').className='',80);
+// L'image est prise à l'instant de l'appui ; l'enregistrement se fait ensuite, sans bloquer la photo suivante
+$('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$('video');
+ if(!camPrete()){if(!ouvreCam)camera();else dire('Caméra en cours d’ouverture…');return}
+ if(enregistre>=3)return dire('Enregistrement… une seconde');
+ enregistre++;const debut=performance.now(),cam=camion,lieu=site;let c;
+ try{const d=new Date(),p=(x,l=2)=>String(x).padStart(l,'0'),w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035);
+  c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d',{alpha:false});g.drawImage(v,0,0);
+  $('eclair').className='on';setTimeout(()=>$('eclair').className='',80);if(navigator.vibrate)navigator.vibrate(80);
   g.fillStyle='#000';g.fillRect(0,h,w,b);g.fillStyle='#fff';g.font=`bold ${Math.round(b*.6)}px sans-serif`;g.textBaseline='middle';
-  g.fillText([d.toLocaleString('fr-FR'),site,...(camion?[camion.immat,camion.matiere]:[])].join('   '),b*.4,h+b/2,w-b*.8);
+  g.fillText([d.toLocaleString('fr-FR'),lieu,...(cam?[cam.immat,cam.matiere]:[])].join('   '),b*.4,h+b/2,w-b*.8);
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!blob)throw 0;
-  const id=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0')}`;
-  await db('readwrite',s=>s.add({id,blob,site,cle:camion?cleCamion(camion):'',immat:camion?camion.immat:'',matiere:camion?camion.matiere:''}));
+  const id=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(),3)}${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').slice(0,5)}`;
+  await db('readwrite',s=>s.add({id,blob,site:lieu,cle:cam?cleCamion(cam):'',immat:cam?cam.immat:'',matiere:cam?cam.matiere:''}));
   if(miniUrl)URL.revokeObjectURL(miniUrl);miniUrl=URL.createObjectURL(blob);$('mini').src=miniUrl;$('mini').hidden=false;
-  if(navigator.vibrate)navigator.vibrate(80);const n=await compteur();if(!envoiEnCours)dire(pluriel(n)+' à envoyer')
- }catch{dire('Photo NON enregistrée, recommencez','ko')}finally{occupe=false}};
+  const n=await compteur();if(!envoiEnCours)dire(pluriel(n)+' à envoyer');mesurer('photo',debut)
+ }catch{dire('Photo NON enregistrée, recommencez','ko')}finally{if(c)c.width=c.height=0;enregistre--}};
 // --- Envoi : lots de 10 par camion, en fichiers pour garder la qualité
-$('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
+$('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<100;x++)await attendre(100);if(envoiEnCours||enregistre)return;
  if(camion){const k=cleCamion(camion),s=suiviDe(k),n=(await enAttente())[k]||0;
   if(n&&!s.balles)return ouvrirPave(true);
   if(s.aEnvoyer&&!n&&!s.photos){fermerPave();return dire('Prenez au moins une photo','ko')}}
@@ -230,7 +246,7 @@ $('envoyer').onclick=async()=>{if(envoiEnCours||occupe)return;
  else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Balles pas encore transmises, réessayez'}`,'ko');
  else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else dire('Tout est envoyé','ok')};
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;garderAllume();if(!$('travail').hidden&&!envoiEnCours)camera();actualiser()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return fermerCamera();garderAllume();if(!$('travail').hidden)camera();actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reload();$('version').textContent=VERSION;
 // Site, puis rôle, puis l'écran du rôle. Tout est mémorisé : un téléphone par agent.

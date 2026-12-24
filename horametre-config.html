@@ -41,7 +41,7 @@ $('ajout').onsubmit=e=>{e.preventDefault();const n=nom($('engin').value);if(!n)r
  engins.push({nom:n,site:s==='*'?'':s});$('engin').value='';garder()?infoEngin(`${n} ajouté. ${engins.length} engins au total.`,'ok'):infoEngin('Ajouté, mais ce navigateur ne garde pas la liste : imprimez maintenant','ko')};
 $('imprimer').onclick=()=>imprimer();
 dessiner();
-$('lienPc').onclick=async()=>{const u=adresse();if(!u)return;const l=base+'exploitation.html#'+new URLSearchParams({flux:u,parc:lire('h_parc')});
+$('lienPc').onclick=async()=>{const u=adresse();if(!u)return;const l=base+'releve.html#'+new URLSearchParams({flux:u,parc:lire('h_parc')});
  try{await navigator.clipboard.writeText(l);$('lienPc').textContent='LIEN COPIÉ'}catch{prompt('Copiez ce lien :',l)}setTimeout(()=>$('lienPc').textContent='COPIER LE LIEN POUR UN AUTRE PC',3000)};
 $('tel').onclick=()=>{const u=adresse(),z=$('zoneQr');if(!u)return;if(!z.hidden){z.hidden=true;z.replaceChildren();return}z.innerHTML=svg({flux:u},'L');const p=document.createElement('p');p.textContent="Contient l'adresse secrète : ne pas l'imprimer ni le diffuser.";z.append(p);z.hidden=false};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

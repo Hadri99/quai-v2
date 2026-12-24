@@ -22,6 +22,8 @@ const POSTE='ce PC', role='pc';
 let site=lire('m_site')||lire('site');
 const montrer=()=>{},garderAllume=()=>{},alertes=()=>{},demarrer=()=>{},changer=()=>{},siteBloque=()=>false;
 const relier=()=>{const f=lire('h_config');if(f&&f!==lire('h_flux'))ecrire('h_flux',f)};relier();
+// Lien « autre PC » : relie ce poste aux relevés, puis efface l'adresse secrète de la barre du navigateur
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('flux')){history.replaceState(null,'',location.pathname);proposerConfig(h)}}
 </script>
 <script src="heures.js"></script>
 <script>
