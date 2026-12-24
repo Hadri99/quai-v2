@@ -6,7 +6,7 @@ python3 telegram.py >/dev/null 2>&1 & T=$!
 dire(){ echo "$*" | tee -a $R/journal.txt; }
 haut(){ adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "$P/[.A-Za-z]+|[a-z.]+/[.A-Za-z]+" | head -1; }
 reveil(){ adb shell dumpsys power | grep -m1 -oE "mWakefulness=[A-Za-z]+"; }
-vibre(){ adb shell dumpsys audio | grep -c "$P.*state:started\|usage=USAGE_ALARM.*state:started" ; }
+vibre(){ adb shell dumpsys audio > $R/audio.txt; echo "$(grep -cE 'AudioPlaybackConfiguration.*state:started.*USAGE_ALARM' $R/audio.txt) piste, vibration $(adb shell dumpsys vibrator_manager | tee $R/vibreur.txt | grep -cE 'isVibrating=true|mCurrentVibration=.*'$P)"; }
 adb install -r -g ../sortie/quai-essai.apk >/dev/null && dire "installation ok, Android $(adb shell getprop ro.build.version.release)"
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
 cat > quai.xml <<X
@@ -22,7 +22,7 @@ printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE |
 dire "autre site ou deja charge : $(reveil) (doit rester en veille)"
 printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE | AB-123-CD | Carton | 24/12 12:01 | - | 30 prévues' > liste.txt; sleep 16
 dire "nouveau camion : $(reveil), ecran : $(haut), son : $(vibre)"
-adb exec-out screencap -p > $R/2-alerte.png; sleep 12; dire "12 s plus tard : son $(vibre), ecran $(haut)"
+adb exec-out screencap -p > $R/2-alerte.png; cp $R/audio.txt $R/audio-alerte.txt; cp $R/vibreur.txt $R/vibreur-alerte.txt; sleep 12; dire "12 s plus tard : son $(vibre), ecran $(haut)"
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="VU"[^>]*bounds="\[[0-9,]+\]\[[0-9,]+\]"' | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $B
 adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 4; dire "apres VU : son $(vibre), ecran $(haut)"
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent SLEEP; sleep 26; dire "20 s apres VU : $(reveil) (ne doit pas resonner)"
