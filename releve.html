@@ -20,7 +20,7 @@
 // Version PC de l'écran « heures et gasoil » du téléphone : même code (heures.js), l'engin est choisi au lieu d'être scanné
 const POSTE='ce PC', role='pc';
 let site=lire('m_site')||lire('site');
-const montrer=()=>{},garderAllume=()=>{},alertes=()=>{},demarrer=()=>{};
+const montrer=()=>{},garderAllume=()=>{},alertes=()=>{},demarrer=()=>{},changer=()=>{},siteBloque=()=>false;
 const relier=()=>{const f=lire('h_config');if(f&&f!==lire('h_flux'))ecrire('h_flux',f)};relier();
 </script>
 <script src="heures.js"></script>

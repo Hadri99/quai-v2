@@ -13,15 +13,15 @@ const DEUX=`<span class="duo">${ICONES.heures}${ICONES.gnr}</span>`;$('heuresCha
 const hBrouillon=()=>{const b=hJson('h_brouillon',null);return b&&Date.now()-b.t<432e5?b:null};
 function hGarder(){hEngin&&!hFait&&(hEtape||hSaisie)?ecrire('h_brouillon',JSON.stringify({t:Date.now(),engin:hEngin,etape:hEtape,vals:hVals,saisie:hSaisie,site})):ecrire('h_brouillon','')}
 function hDebut(engin){hEngin=engin;hSaisie='';hEtape=0;hVals=[];hFait=hConfirmer=false}
-function hReprendre(){const b=hBrouillon();if(!b)return false;hDebut(b.engin);hEtape=b.etape;hVals=b.vals;hSaisie=b.saisie;if(SITES.includes(b.site)&&b.site!==site){site=b.site;ecrire('site',site)}hAfficher();return true}
+function hReprendre(){const b=hBrouillon();if(!b)return false;hDebut(b.engin);hEtape=b.etape;hVals=b.vals;hSaisie=b.saisie;if(SITES.includes(b.site)&&b.site!==site&&!siteBloque()){site=b.site;ecrire('site',site)}hAfficher();return true}
 // Ouvre l'engin scanné ; reprend sa saisie en cours s'il y en a une
 // L'étiquette indique le site de l'engin : on prévient si l'agent n'est pas sur ce site
-function hOuvrir(e,s=''){if(SITES.includes(s)&&s!==site){if(!confirm(`${e} est un engin de ${s}. Passer sur ${s} ?`)){hDebut('');return hAccueil()}site=s;ecrire('site',s);alertes()}
+function hOuvrir(e,s=''){if(SITES.includes(s)&&s!==site){if(siteBloque()){hDebut('');hAccueil();return hInfo(`${e} est à ${s}. Ce téléphone est bloqué sur ${site}.`,'ko')}if(!confirm(`${e} est un engin de ${s}. Passer sur ${s} ?`)){hDebut('');return hAccueil()}site=s;ecrire('site',s);alertes()}
  const b=hBrouillon();if(b&&b.etape){if(b.engin===e)return hReprendre();if(!confirm(`Plein en cours sur ${b.engin}. L'abandonner ?`))return hReprendre()}ecrire('h_brouillon','');hDebut(e);hAfficher()}
 function hTexteRetour(){$('hRetour').textContent=role==='cariste'?'CAMIONS':'Changer'}
 function ouvrirHeures(engin='',scan=false,s=''){montrer('heures');garderAllume();hTexteRetour();alertes();viderHeures();
  if(engin)return hOuvrir(nomEngin(engin),s);if(hReprendre())return;hDebut('');scan?scanner():hAccueil()}
-$('hRetour').onclick=()=>{if(!hEtape)ecrire('h_brouillon','');if(role!=='cariste')return montrer('sites');demarrer()};
+$('hRetour').onclick=()=>{if(!hEtape)ecrire('h_brouillon','');if(role!=='cariste')return changer();demarrer()};
 $('hPrec').onclick=()=>{hEtape--;hSaisie=String(hVals.pop()).replace('.',',');hConfirmer=false;hGarder();hAfficher()};
 function hAttente(){const n=hFile().length;return n?`${n} relevé${n>1?'s':''} à transmettre${lire('h_flux')?'':'. Scannez le QR code du responsable'}`:''}
 function hAccueil(){hDebut('');hVoir('hScanner');hTexteRetour();$('hScanner').className='bleu plein';$('hScanner').innerHTML=DEUX+'SCAN';$('hTitre').textContent=site+(role==='pelle'?' - PELLE':'');

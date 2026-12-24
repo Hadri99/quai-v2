@@ -17,8 +17,8 @@ async function tg(methode,champs={},{cle=jeton,delai=240000}={}){
   else return j}
  return{ok:false,description:'Telegram occupé, réessayez'}}
 // La liste des camions est un message du bot, épinglé dans le groupe : aucune base de données
-const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles||c.prevu?[c.balles?c.balles+' balles':'-']:[]),...(c.prevu?[c.prevu+' prévues']:[])].join(' | ')).join('\n'):'(aucun)');
-const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b,p])=>({site,immat,matiere,heure,balles:parseInt(b)||0,prevu:parseInt(p)||0}));
+const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>[c.site,c.immat,c.matiere,c.heure,...(c.balles||c.prevu||c.vu?[c.balles?c.balles+' balles':'-']:[]),...(c.prevu||c.vu?[c.prevu?c.prevu+' prévues':'-']:[]),...(c.vu?['VU '+c.vu]:[])].join(' | ')).join('\n'):'(aucun)');
+const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&SITES.includes(x[0])).map(([site,immat,matiere,heure,b,p,v])=>({site,immat,matiere,heure,balles:parseInt(b)||0,prevu:parseInt(p)||0,vu:(v||'').startsWith('VU ')?v.slice(3).trim():''}));
 const cleCamion=c=>[c.site,c.immat,c.matiere,c.heure].join('|');
 async function lireListe(){
  for(let i=0;i<2;i++){const avant=chat,j=await tg('getChat',{},{delai:15000});
@@ -45,6 +45,19 @@ async function modifierListe(f,secours){
    if(r.id)await tg('unpinChatMessage',{message_id:r.id})}
   await attendre(700+Math.random()*600)}
  throw Error(secours?'Liste non visible : désépinglez les autres messages du groupe':'Liste occupée, réessayez')}
+// --- Équipe : prénoms et empreintes des codes, rangés dans les réglages du bot (aucune base de données, rien sur GitHub).
+// Les codes à 4 chiffres évitent les erreurs entre collègues ; ils ne protègent pas contre quelqu'un qui possède la clé du bot.
+const RANGEMENT={scope:'{"type":"default"}',language_code:'eo'};
+const nomPropre=t=>t.normalize('NFC').toUpperCase().replace(/[^\p{L}' -]/gu,'').replace(/\s+/g,' ').trim().slice(0,20);
+async function empreinte(nom,code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(['quai',jeton.split(':')[0],nom,code].join('|')));return[...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function lireEquipe(){const j=await tg('getMyCommands',RANGEMENT,{delai:15000});if(!j.ok)throw Error(j.error_code===401||j.error_code===404?'cle':'Refus de Telegram');
+ const e={admin:'',actif:false,gens:{}};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
+const triee=e=>JSON.stringify([e.admin,e.actif,Object.entries(e.gens).sort()]);
+// Écrit puis relit : on n'annonce un succès que si Telegram a bien gardé l'équipe
+async function ecrireEquipe(e){const n=Object.entries(e.gens);if(n.length>90)throw Error('Équipe pleine (90 prénoms)');
+ const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin} ${e.actif?'ACTIF':'INACTIF'}`},...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
+ if(!j.ok)throw Error('Refus de Telegram : '+(j.description||''));
+ for(let i=0;i<4;i++){const r=await lireEquipe();if(triee(r)===triee(e))return r;await attendre(800)}throw Error("L'équipe n'a pas été gardée par Telegram, réessayez")}
 // --- Relevés d'heures : l'adresse du flux Power Automate n'est jamais écrite dans le code
 function fluxValide(u){try{const x=new URL(u);return x.protocol==='https:'&&/\.(logic\.azure\.com|api\.powerplatform\.com)$/.test(x.hostname)}catch{return false}}
 const nouvelId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -88,7 +101,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v27';
+const VERSION='v28';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
