@@ -7,7 +7,7 @@ dire(){ echo "$*" | tee -a $R/journal.txt; }
 haut(){ adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "$P/[.A-Za-z]+|[a-z.]+/[.A-Za-z]+" | head -1; }
 reveil(){ adb shell dumpsys power | grep -m1 -oE "mWakefulness=[A-Za-z]+"; }
 vibre(){ adb shell dumpsys audio | grep -c "$P.*state:started\|usage=USAGE_ALARM.*state:started" ; }
-adb install -r -g ../app/build/outputs/apk/debug/app-debug.apk >/dev/null && dire "installation ok, Android $(adb shell getprop ro.build.version.release)"
+adb install -r -g ../sortie/quai-essai.apk >/dev/null && dire "installation ok, Android $(adb shell getprop ro.build.version.release)"
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
 cat > quai.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
