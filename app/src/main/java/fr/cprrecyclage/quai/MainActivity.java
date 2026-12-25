@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
     /** L'app web garde les réglages ; le service en a besoin quand elle n'est plus à l'écran. */
     private void recopier() {
         if (!chargee) return;
-        web.evaluateJavascript("(()=>{const l=k=>localStorage.getItem(k)||'',s=l('site');return JSON.stringify({jeton:l('jeton'),chat:l('chat'),site:s,role:l('role'),nom:l('nom'),acquis:l('acquis_'+s)})})()", v -> {
+        web.evaluateJavascript("(()=>{const l=k=>localStorage.getItem(k)||'',s=l('site');return JSON.stringify({jeton:l('jeton'),chat:l('chat'),site:s,role:l('role'),nom:l('nom'),fin:Number(l('fin_session'))||0,acquis:l('acquis_'+s)})})()", v -> {
             try {
                 boolean avant = Etat.configure(this);
                 Etat.recopier(this, new JSONObject((String) new JSONTokener(v).nextValue()));

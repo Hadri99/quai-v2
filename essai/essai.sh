@@ -30,5 +30,9 @@ adb shell input keyevent HOME; sleep 1; adb shell input keyevent SLEEP; sleep 26
 printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05' > liste.txt; sleep 16; dire "2e camion : $(reveil), ecran $(haut), son $(vibre)"
 printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05 | - | - | VU ALI' > liste.txt; sleep 14; dire "VU par un collegue : son $(vibre), ecran $(haut)"
 printf 'CAMIONS À CHARGER\n(aucun)' > liste.txt; sleep 14; dire "camion retire : son $(vibre), ecran $(haut)"
+# Déconnexion de 20 h : session qui finit pendant la veille, puis nouveau camion
+adb shell am force-stop $P; sed "s#</map>#<long name=\"fin\" value=\"$(( ($(adb shell date +%s | tr -d '\r')+60)*1000 ))\" /></map>#" quai.xml > fin.xml; adb push fin.xml /data/local/tmp/quai.xml >/dev/null; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 8; dire "avant la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"
+sleep 60; dire "apres la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"; printf 'CAMIONS À CHARGER\nBRAILLE | GH-789-IJ | Carton | 24/12 20:30' > liste.txt; sleep 16; dire "camion apres la fin : $(reveil) (doit rester en veille)"
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > $R/erreurs.txt; dire "plantages : $(grep -c FATAL $R/erreurs.txt)"
 kill $T; exit 0

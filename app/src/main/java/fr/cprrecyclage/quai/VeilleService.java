@@ -72,6 +72,10 @@ public class VeilleService extends Service {
         while (fil == Thread.currentThread()) {
             long pause = 10000;
             try { direVus(); } catch (InterruptedException e) { return; } catch (Exception e) { pause = 5000; }
+            if (!Etat.configure(this)) {
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { finAlerte(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); });
+                return;
+            }
             if (!Etat.appVisible) {
                 try {
                     List<Etat.Camion> l = Etat.aVoir(this, chat());

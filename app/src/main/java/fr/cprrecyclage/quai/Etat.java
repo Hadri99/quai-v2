@@ -26,15 +26,18 @@ final class Etat {
     static boolean configure(Context c) {
         SharedPreferences p = prefs(c);
         return !p.getString("jeton", "").isEmpty() && !p.getString("chat", "").isEmpty()
-                && !p.getString("site", "").isEmpty() && "cariste".equals(p.getString("role", ""));
+                && !p.getString("site", "").isEmpty() && "cariste".equals(p.getString("role", "")) && !finie(p);
     }
+
+    /** Déconnexion de 20 h : heure de fin calculée par l'app web à la connexion. */
+    private static boolean finie(SharedPreferences p) { long f = p.getLong("fin", 0); return f > 0 && System.currentTimeMillis() >= f; }
 
     /** Enregistre ce que l'app web a dans sa mémoire locale. */
     static void recopier(Context c, JSONObject o) {
         if (o.optString("jeton").isEmpty()) return;
         SharedPreferences.Editor e = prefs(c).edit();
         for (String k : new String[]{"jeton", "chat", "site", "role", "nom"}) e.putString(k, o.optString(k));
-        e.putString("acquis", o.optString("acquis")).apply();
+        e.putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
     }
 
     static synchronized void marquerVus(Context c, List<Camion> l) {
