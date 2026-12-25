@@ -17,8 +17,9 @@
 #liste b{display:block;font-size:36px;letter-spacing:1px}#liste span{font-size:24px;overflow-wrap:anywhere}
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
 #connexion h1{font-size:28px;text-align:center;margin:0}#cNoms{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(92px,auto);gap:12px;align-content:start;padding:3px}#cNoms button{font-size:24px;padding:8px;overflow-wrap:anywhere}
-#cSaisie{min-height:72px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:48px;font-weight:800;letter-spacing:14px}#cPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#cPave button{background:#3a444f;font-size:38px;min-height:0}#cPave .eff{grid-column:2/4;font-size:20px}#cRetour,#autreNom{min-height:76px;font-size:22px}#sites #autreNom{min-height:76px;font-size:22px}
+#cSaisie{min-height:72px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:48px;font-weight:800;letter-spacing:14px}#cPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#cPave button{background:#3a444f;font-size:38px;min-height:0}#cPave .eff{grid-column:2/4;font-size:20px}#cSaisie.long{font-size:30px;letter-spacing:2px}#cRetour,#autreNom,#autreNumero{min-height:76px;font-size:22px}#sites button{min-height:min(200px,26vh)}#sites #autreNom,#sites #autreNumero{min-height:60px;font-size:18px}
 #bas{display:flex;gap:12px}#bas>button{flex:1;min-width:0;min-height:84px;padding:6px 8px;font-size:21px;line-height:1.15}
+#kListe{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}#kListe .appel{min-height:112px}#contacter .tel{width:44px;height:44px;display:block;margin:auto}#contacts .haut button{padding:0 14px;font-size:17px}
 #nettoyage .haut h1{font-size:clamp(20px,7.2vw,30px)}#nettoyage .haut button{padding:0 14px;font-size:17px}#nZones{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:12px}#nZones button{display:flex;align-items:center;gap:16px;padding:8px 16px;font-size:26px;text-align:left}.case{flex:none;width:58px;height:58px;border:5px solid #fff;border-radius:12px;display:grid;place-items:center;font-size:44px;line-height:1}#nZones small{display:block;color:#fff;font-size:17px}
 .zone #envoyer{display:none}.zone #photo{grid-column:1/-1}@media(orientation:landscape){.zone #photo{grid-row:1/-1}#nZones{grid-auto-flow:column;grid-auto-columns:1fr}}
 #maj{min-height:76px;font-size:20px}small{color:#9aa5b0}
@@ -61,7 +62,10 @@ video{width:100%;height:100%;object-fit:contain}
  <div class="haut"><div><h1 id="nomSite"></h1><small id="version"></small></div><button class="gris" id="autreSite">QUITTER</button></div>
  <p id="etat" class="info" role="status"></p><p id="sonCoupe" class="info ko">Son coupé : touchez l'écran</p><div id="liste"></div>
  <button class="vert" id="maj" hidden>NOUVELLE VERSION : TOUCHER ICI</button>
- <div id="bas"><button class="gris" id="heuresChariot"></button><button class="vert" id="benne" hidden></button><button class="vert" id="nettoyer" aria-label="Photos de nettoyage" hidden></button></div>
+ <div id="bas"><button class="gris" id="heuresChariot"></button><button class="vert" id="benne" hidden></button><button class="vert" id="nettoyer" aria-label="Photos de nettoyage" hidden></button><button class="bleu" id="contacter" aria-label="Contacts" hidden></button></div>
+</section>
+<section id="contacts" class="ecran" hidden>
+ <div class="haut"><h1>CONTACT</h1><button class="gris" id="kRetour">CAMIONS</button></div><div id="kListe"></div>
 </section>
 <section id="nettoyage" class="ecran" hidden>
  <div class="haut"><h1>NETTOYAGE</h1><button class="gris" id="nRetour">CAMIONS</button></div><p id="nInfo" class="info" role="status"></p><div id="nZones"></div>
@@ -81,7 +85,7 @@ try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
 // Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
 const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=>{suivi[k]={...suiviDe(k),...v};ecrire('suivi',JSON.stringify(suivi))};
 const pluriel=n=>n+(n>1?' photos':' photo');
-function montrer(id){for(const e of['connexion','sites','heures','nettoyage','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail')fermerCamera()}
+function montrer(id){for(const e of['connexion','sites','heures','nettoyage','contacts','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail')fermerCamera()}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
@@ -89,33 +93,43 @@ function dire(t,c=''){$('message').textContent=t;$('message').className='info '+
 async function compteur(){const n=await db('readonly',s=>s.count());dejaLa=n;$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
 // --- Site et camions
 for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);demarrer()};$('sites').append(b)}
-{const b=document.createElement('button');b.id='autreNom';b.className='gris';b.textContent='RETOUR';b.onclick=()=>{nom='';ecrire('nom','');connexion()};$('sites').append(b)}
+{const b=document.createElement('button');b.id='autreNom';b.className='gris';b.textContent='RETOUR';b.onclick=()=>{nom='';ecrire('nom','');signalerTel();connexion()};$('sites').append(b)}
+{const b=document.createElement('button');b.id='autreNumero';b.className='gris';b.onclick=()=>connexion('#');$('sites').append(b)}
 // --- Connexion : prénom + code, une fois par téléphone. Le site est ensuite fixé ; pour en changer, il faut QUITTER et se reconnecter.
 let nom=lire('nom'),equipe={admin:'',actif:false,gens:{}},cQui='',cCode='',cEssais=0,cPause=0;
 try{equipe=JSON.parse(lire('equipe'))||equipe}catch{}
 const exigee=()=>!!(jeton&&chat&&equipe.actif&&Object.keys(equipe.gens).length), connecte=()=>!exigee()||!!nom&&equipe.gens[nom]===lire('acces');
 const siteBloque=()=>exigee()&&connecte()&&SITES.includes(site);
-function montrerSites(){$('autreNom').hidden=!(exigee()&&nom);montrer('sites')}
+// Numéro de CE téléphone, saisi une fois. À chaque connexion ou départ, on signale qui l'utilise pour que l'exploitation appelle le bon.
+let monTel=lire('mon_numero'),telEnCours=false;
+const signalerTel=()=>{ecrire('tel_attente','1');envoyerTel()};
+async function envoyerTel(){if(telEnCours||!lire('tel_attente')||!monTel||!jeton||!chat)return;telEnCours=true;const qui=exigee()&&connecte()?nom:'',num=monTel;
+ try{const vieux=lire('ancien_numero');if(vieux&&vieux!==num){await noterJoignable(vieux,'');ecrire('ancien_numero','')}await noterJoignable(num,qui);if((exigee()&&connecte()?nom:'')===qui&&monTel===num)ecrire('tel_attente','')}catch{}finally{telEnCours=false}}
+setInterval(envoyerTel,30000);addEventListener('online',envoyerTel);
+function montrerSites(){$('autreNumero').hidden=!(exigee()&&nom);$('autreNumero').textContent=monTel?'Ce téléphone : '+numeroLisible(monTel):'NUMÉRO DE CE TÉLÉPHONE';$('autreNom').hidden=!(exigee()&&nom);montrer('sites')}
 // QUITTER : retour à l'accueil, on recommence prénom, code et site
 async function quitter(){const n=await db('readonly',s=>s.count()).catch(()=>0)+await dbN('readonly',s=>s.count()).catch(()=>0),h=hFile().length;
  if(!confirm((n||h?`Encore à envoyer : ${[n&&pluriel(n),h&&h+' relevé'+(h>1?'s':'')].filter(Boolean).join(' et ')}.\n`:'')+'Quitter ? Ce téléphone ne recevra plus les alertes.'))return;
- nom='';ecrire('nom','');ecrire('acces','');site='';ecrire('site','');exigee()?connexion():montrerSites()}
+ nom='';ecrire('nom','');ecrire('acces','');site='';ecrire('site','');signalerTel();exigee()?connexion():montrerSites()}
 const changer=quitter;
 function cDire(t){$('cInfo').textContent=t;$('cInfo').hidden=!t}
 function connexion(qui=''){cQui=qui;cCode='';cDire('');montrer('connexion');const l=!qui;$('cNoms').hidden=!l;$('cSaisie').hidden=$('cPave').hidden=$('cRetour').hidden=l;
- $('cTitre').textContent=l?'Votre prénom':`${qui}, votre code`;$('cSaisie').textContent='';
+ $('cTitre').textContent=l?'Votre prénom':qui==='#'?'Numéro de CE téléphone':`${qui}, votre code`;$('cSaisie').className=qui==='#'?'long':'';$('cRetour').textContent=qui==='#'?'PLUS TARD':'RETOUR';$('cSaisie').textContent='';
  if(l)$('cNoms').replaceChildren(...Object.keys(equipe.gens).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>{const b=document.createElement('button');b.className='bleu';b.textContent=n;b.onclick=()=>connexion(n);return b}))}
-async function cTaper(c){if(Date.now()<cPause)return cDire('Trop d’essais : attendez 30 secondes');if(cCode.length===4)return;cDire('');cCode=c?cCode+c:cCode.slice(0,-1);$('cSaisie').textContent='•'.repeat(cCode.length);if(cCode.length<4)return;
+function cNumero(c){if(cCode.length===10&&c)return;cDire('');cCode=c?cCode+c:cCode.slice(0,-1);$('cSaisie').textContent=cCode.replace(/(\d\d)(?=\d)/g,'$1 ');if(cCode.length<10)return;
+ const v=numeroTel(cCode);if(!v)return cDire('Numéro non valable : il commence par 06, 07, 01…');
+ setTimeout(()=>{if(cCode!==v)return;if(!confirm(`Numéro de ce téléphone : ${numeroLisible(v)} ?`))return cDire('Corrigez avec EFFACER');if(monTel&&monTel!==v)ecrire('ancien_numero',monTel);monTel=v;ecrire('mon_numero',v);signalerTel();demarrer()},50)}
+async function cTaper(c){if(cQui==='#')return cNumero(c);if(Date.now()<cPause)return cDire('Trop d’essais : attendez 30 secondes');if(cCode.length===4)return;cDire('');cCode=c?cCode+c:cCode.slice(0,-1);$('cSaisie').textContent='•'.repeat(cCode.length);if(cCode.length<4)return;
  const qui=cQui,h=await empreinte(qui,cCode);cCode='';$('cSaisie').textContent='';
  if(h!==equipe.gens[qui]){if(++cEssais>=5){cEssais=0;cPause=Date.now()+30000}majEquipe();return cDire('Code incorrect')}
  cEssais=0;
- nom=qui;ecrire('nom',nom);ecrire('acces',h);montrerSites()}
+ nom=qui;ecrire('nom',nom);ecrire('acces',h);ecrire('numero_plus_tard','');signalerTel();montrerSites()}
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.className='eff';b.onclick=()=>cTaper(c);$('cPave').append(b)}
-$('cRetour').onclick=()=>connexion();
+$('cRetour').onclick=()=>{if(cQui!=='#')return connexion();ecrire('numero_plus_tard','1');demarrer()};
 // Relit l'équipe. Ne coupe jamais une prise de photo, un envoi ou un plein en cours.
 async function majEquipe(){if(!jeton||!chat)return;try{const e=await lireEquipe();equipe=e;ecrire('equipe',JSON.stringify(e));if($('benne').className!=='orange')afficherBenne()}catch{return}
  if(connecte()){if(!$('connexion').hidden&&!exigee())demarrer();return}
- if(nom&&!equipe.gens[nom]){nom='';ecrire('nom','');if($('travail').hidden&&!hEtape){site='';ecrire('site','')}}
+ if(nom&&!equipe.gens[nom]){nom='';ecrire('nom','');signalerTel();if($('travail').hidden&&!hEtape){site='';ecrire('site','')}}
  if($('connexion').hidden?$('travail').hidden&&$('debut').hidden&&!envoiEnCours&&!hEtape&&!hSaisie&&$('hScan').hidden:!cQui)connexion()}
 setInterval(majEquipe,120000)
 // Tous les agents arrivent sur les camions et reçoivent les alertes. Un téléphone sans la clé du bot n'a que les heures et le gasoil.
@@ -144,7 +158,7 @@ async function partagerVu(){const k=vuAttente();if(vuEnCours||!k.length)return;v
   if(!envoiEnCours){liste=l;ecrire('liste',JSON.stringify(l));if(!$('camions').hidden)dessiner(await enAttente())}}catch{}finally{vuEnCours=false}}
 function alertes(){const l=liste.filter(c=>c.site===site),a=lireAcquis();
  if(!a){ecrire('acquis_'+site,JSON.stringify(l.map(cleCamion)));aVoir=[]}else aVoir=l.filter(c=>!c.balles&&!c.vu&&!a.includes(cleCamion(c)));
- const visible=role==='cariste'&&aVoir.length>0&&!($('camions').hidden&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden);$('nouveau').hidden=!visible;
+ const visible=role==='cariste'&&aVoir.length>0&&!($('camions').hidden&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden&&$('contacts').hidden);$('nouveau').hidden=!visible;
  sonne=visible;$('flash').className=visible?'on':'';if(!visible)return;
  const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b');b.textContent=c.immat;
  $('nvTexte').replaceChildren(n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):c.matiere+(c.prevu?` · ${c.prevu} balles`:''));
@@ -165,7 +179,7 @@ async function boucle(){if(enBoucle||!sonne||!sonPret())return;enBoucle=true;
  enBoucle=false;if(sonne&&sonPret())setTimeout(boucle,500)}
 // L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
 async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
-async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||envoiEnCours||(fond&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden))return;
+async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||envoiEnCours||(fond&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden&&$('contacts').hidden))return;
  try{const r=await lireListe();const a=await enAttente();if(r.liste){liste=r.liste;ecrire('liste',JSON.stringify(liste));const g=new Set(liste.map(cleCamion));for(const k in suivi)if(!g.has(k)&&!a[k])delete suivi[k];ecrire('suivi',JSON.stringify(suivi))}
   const l=dessiner(a),f=l.filter(c=>!c.balles).length;alertes();partagerVu();
   if(fond)return;
@@ -174,7 +188,7 @@ async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||
 // Demande de vidage de la benne déchet : alerte sur l'écran exploitation, et message dans le groupe (onglet DEMANDES). Bouton réservé au site BRAILLE et aux agents choisis par l'exploitation.
 const BENNE='<svg class="ico" viewBox="0 0 64 48" aria-hidden="true"><path d="M3 12h39l-6 28H13L3 24zM42 12l16-4 3 13-13 17-12 2M5 26h34"/><path d="M16 12v8M29 12v8"/><path fill="#fff" d="M42 13 58 9l2 12-12 16-11 2z"/></svg>';
 let benneEnCours=false,benneFin=0;
-function afficherBenne(){const b=$('benne');$('nettoyer').hidden=!(site===SITE_NETTOYAGE&&nom&&connecte()&&(equipe.nettoyages||[]).includes(nom));b.hidden=!(site==='BRAILLE'&&nom&&connecte()&&(equipe.bennes||[]).includes(nom));if(benneEnCours)return;const fait=Date.now()<benneFin;b.disabled=fait;b.className='vert';b.setAttribute('aria-label',fait?'Demande envoyée':'Demander le vidage de la benne');if(fait)b.textContent='DEMANDE ENVOYÉE';else b.innerHTML=BENNE}
+function afficherBenne(){$('contacter').hidden=!(connecte()&&(equipe.contacts||[]).length);const b=$('benne');$('nettoyer').hidden=!(site===SITE_NETTOYAGE&&nom&&connecte()&&(equipe.nettoyages||[]).includes(nom));b.hidden=!(site==='BRAILLE'&&nom&&connecte()&&(equipe.bennes||[]).includes(nom));if(benneEnCours)return;const fait=Date.now()<benneFin;b.disabled=fait;b.className='vert';b.setAttribute('aria-label',fait?'Demande envoyée':'Demander le vidage de la benne');if(fait)b.textContent='DEMANDE ENVOYÉE';else b.innerHTML=BENNE}
 $('benne').onclick=async()=>{const b=$('benne');if(benneEnCours||b.disabled||!nom)return;benneEnCours=true;b.disabled=true;b.textContent='ENVOI…';let ok=false;
  // L'écran exploitation d'abord : c'est lui qui compte. Le message Telegram suit, pour trace.
  try{const r=releve('',0),d={jour:r.date,heure:r.heure,nom};await modifierBennes(l=>l.some(x=>x.nom===d.nom&&x.jour===d.jour&&x.heure===d.heure)?l:[...l.filter(x=>x.nom!==d.nom),d]);ok=true;tg('sendMessage',{text:`${nom} demande le vidage de sa benne déchet, merci !`},{delai:20000}).catch(()=>{})}catch{}benneEnCours=false;
@@ -185,6 +199,7 @@ const baseN=new Promise((ok,ko)=>{const r=indexedDB.open('nettoyage',1);r.onupgr
 async function dbN(mode,f){const b=await baseN;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
 const garderN=e=>{etatN=e;ecrire('nettoyage',JSON.stringify(e))};
 $('nettoyer').innerHTML='<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M42 5 27 23M20 19l12 10-3 5c-3 4-4 7-3 10L5 32c6-1 9-4 11-8zM12 34l4-4M19 38l4-5"/></svg>';
+$('contacter').innerHTML=COMBINE;$('contacter').onclick=()=>{$('kListe').replaceChildren(...(equipe.contacts||[]).map(([n,t])=>boutonAppel(n,t)));montrer('contacts');garderAllume();alertes()};$('kRetour').onclick=()=>ouvrirCamions();
 $('nettoyer').onclick=()=>ouvrirNettoyage();$('nRetour').onclick=()=>ouvrirCamions();
 async function dessinerN(){const a=await dbN('readonly',s=>s.getAll()).catch(()=>[]),j=hJour();let faites=0,reste=0;
  $('nZones').replaceChildren(...ZONES.map(z=>{const f=etatN[z[0]],fait=f&&f.jour===j,att=a.some(x=>x.zone===z[0]&&x.jour===j),b=document.createElement('button'),c=document.createElement('span'),t=document.createElement('span'),p=document.createElement('small');
@@ -306,7 +321,7 @@ surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reloa
 // Prénom, site, puis directement la page des camions. Tout est mémorisé : un téléphone par agent.
 let enginAttendu='',siteAttendu='';
 function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('engin')){enginAttendu=h.get('engin');siteAttendu=h.get('site')||'';history.replaceState(null,'',location.pathname)}
- fixerRole();if(!connecte())return connexion();if(!SITES.includes(site))return montrerSites();
+ fixerRole();if(!connecte())return connexion();if(!SITES.includes(site))return montrerSites();if(exigee()&&!monTel&&!lire('numero_plus_tard')&&!enginAttendu)return connexion('#');
  if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e,false,siteAttendu)}if(role==='pelle'){if(lire('h_flux'))return ouvrirHeures();montrer('');return demanderCle('Demandez le QR code à l’exploitation')}
  ouvrirCamions()}
 $('heuresChariot').onclick=()=>ouvrirHeures('',true);

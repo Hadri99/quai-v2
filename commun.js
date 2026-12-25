@@ -49,13 +49,18 @@ async function modifierListe(f,secours){
 // Les codes à 4 chiffres évitent les erreurs entre collègues ; ils ne protègent pas contre quelqu'un qui possède la clé du bot.
 const RANGEMENT={scope:'{"type":"default"}',language_code:'eo'};
 const nomPropre=t=>t.normalize('NFC').toUpperCase().replace(/[^\p{L}' -]/gu,'').replace(/\s+/g,' ').trim().slice(0,20);
+// Numéros de téléphone : saisis dans l'app, gardés dans le bot, jamais dans le code
+const numeroTel=t=>{const n=t.replace(/[\s.()-]/g,'').replace(/^00/,'+');return/^(0[1-9]\d{8}|\+[1-9]\d{7,14})$/.test(n)?n:''},numeroLisible=n=>n[0]==='0'?n.replace(/(\d\d)(?=\d)/g,'$1 '):n;
+const COMBINE='<svg class="tel" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M14.5 5 20 17l-5.2 4.2c2.6 5.3 6.7 9.4 12 12L31 28l12 5.5V40c0 1.9-1.6 3.2-3.5 3C21 41 7 27 5 8.5 4.8 6.6 6.1 5 8 5z"/></svg>';
+// Un appui ouvre l'appel du téléphone, numéro déjà rempli
+function boutonAppel(nom,n){const a=document.createElement('a'),t=document.createElement('span'),s=document.createElement('small');a.className='appel';a.href='tel:'+n;a.innerHTML=COMBINE;t.textContent=nom;s.textContent=numeroLisible(n);t.append(s);a.append(t);a.setAttribute('aria-label','Appeler '+nom);return a}
 async function empreinte(nom,code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(['quai',jeton.split(':')[0],nom,code].join('|')));return[...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function lireEquipe(){const j=await tg('getMyCommands',RANGEMENT,{delai:15000});if(!j.ok)throw Error(j.error_code===401||j.error_code===404?'cle':'Refus de Telegram');
- const e={admin:'',actif:false,gens:{},photos:0,ongletN:0,bennes:[],nettoyages:[]};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(c==='bennes')e.bennes=d.split(',').filter(Boolean);else if(c==='nettoyages')e.nettoyages=d.split(',').filter(Boolean);else if(c==='onglet_nettoyage')e.ongletN=parseInt(d.slice(i+1))||0;else if(c==='onglets')e.photos=parseInt(d.slice(i+1))||0;else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
-const triee=e=>JSON.stringify([e.admin||'-',e.actif,e.photos||0,e.ongletN||0,[...(e.bennes||[])].sort(),[...(e.nettoyages||[])].sort(),Object.entries(e.gens).sort()]);
+ const e={admin:'',actif:false,gens:{},photos:0,ongletN:0,bennes:[],nettoyages:[],contacts:[]};for(const{command:c,description:d}of j.result){const i=d.lastIndexOf(' ');if(c==='exploitation'){e.admin=d.slice(0,i);e.actif=d.slice(i+1)==='ACTIF'}else if(c==='bennes')e.bennes=d.split(',').filter(Boolean);else if(/^k\d+$/.test(c))e.contacts.push([d.slice(0,i),d.slice(i+1)]);else if(c==='nettoyages')e.nettoyages=d.split(',').filter(Boolean);else if(c==='onglet_nettoyage')e.ongletN=parseInt(d.slice(i+1))||0;else if(c==='onglets')e.photos=parseInt(d.slice(i+1))||0;else if(/^p\d+$/.test(c))e.gens[d.slice(0,i)]=d.slice(i+1)}return e}
+const triee=e=>JSON.stringify([e.admin||'-',e.actif,e.photos||0,e.ongletN||0,[...(e.bennes||[])].sort(),[...(e.nettoyages||[])].sort(),e.contacts||[],Object.entries(e.gens).sort()]);
 // Écrit puis relit : on n'annonce un succès que si Telegram a bien gardé l'équipe
-async function ecrireEquipe(e){const n=Object.entries(e.gens);if(n.length>90)throw Error('Équipe pleine (90 prénoms)');e.bennes=(e.bennes||[]).filter(x=>e.gens[x]);e.nettoyages=(e.nettoyages||[]).filter(x=>e.gens[x]);const bn=e.bennes.join(','),ne=e.nettoyages.join(',');if(bn.length>250||ne.length>250)throw Error('Trop d’agents avec ce bouton');
- const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin||'-'} ${e.actif?'ACTIF':'INACTIF'}`},...(e.photos?[{command:'onglets',description:'PHOTOS '+e.photos}]:[]),...(e.ongletN?[{command:'onglet_nettoyage',description:'NETTOYAGE '+e.ongletN}]:[]),...(bn?[{command:'bennes',description:bn}]:[]),...(ne?[{command:'nettoyages',description:ne}]:[]),...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
+async function ecrireEquipe(e){const n=Object.entries(e.gens);e.contacts=e.contacts||[];if(n.length+e.contacts.length>92)throw Error('Liste pleine : trop de prénoms et de contacts');e.bennes=(e.bennes||[]).filter(x=>e.gens[x]);e.nettoyages=(e.nettoyages||[]).filter(x=>e.gens[x]);const bn=e.bennes.join(','),ne=e.nettoyages.join(',');if(bn.length>250||ne.length>250)throw Error('Trop d’agents avec ce bouton');
+ const j=await tg('setMyCommands',{...RANGEMENT,commands:JSON.stringify([{command:'exploitation',description:`${e.admin||'-'} ${e.actif?'ACTIF':'INACTIF'}`},...(e.photos?[{command:'onglets',description:'PHOTOS '+e.photos}]:[]),...(e.ongletN?[{command:'onglet_nettoyage',description:'NETTOYAGE '+e.ongletN}]:[]),...(bn?[{command:'bennes',description:bn}]:[]),...(ne?[{command:'nettoyages',description:ne}]:[]),...e.contacts.map(([nom,t],i)=>({command:'k'+(i+1),description:`${nom} ${t}`})),...n.map(([nom,h],i)=>({command:'p'+(i+1),description:`${nom} ${h}`}))])});
  if(!j.ok)throw Error('Refus de Telegram : '+(j.description||''));
  for(let i=0;i<4;i++){const r=await lireEquipe();if(triee(r)===triee(e))return r;await attendre(800)}throw Error("L'équipe n'a pas été gardée par Telegram, réessayez")}
 // --- Onglets (sujets) du groupe : les photos partent dans PHOTOS. Onglet supprimé ou sujets coupés : envoi normal, rien n'est perdu.
@@ -90,6 +95,17 @@ async function lireBennes(){const j=await tg('getMyCommands',BENNES,{delai:15000
 async function modifierBennes(f){const t=l=>JSON.stringify(l);
  for(let i=0;i<6;i++){const l=await lireBennes(),n=f(l);if(t(n)===t(l))return l;
   const j=n.length?await tg('setMyCommands',{...BENNES,commands:JSON.stringify(n.slice(-90).map((x,k)=>({command:'b'+(k+1),description:`${x.jour} ${x.heure} ${x.nom}`})))}):await tg('deleteMyCommands',BENNES);
+  if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
+ throw Error('Occupé, réessayez')}
+// --- Qui est joignable sur quel numéro. Les téléphones sont partagés : le numéro est celui du téléphone, il suit la personne connectée.
+const joignables=()=>({scope:JSON.stringify({type:'chat',chat_id:chat}),language_code:'eo'});
+async function lireJoignables(){const j=await tg('getMyCommands',joignables(),{delai:15000});if(!j.ok)throw Error('Refus de Telegram');
+ return j.result.filter(x=>/^u\d+$/.test(x.command)).map(x=>{const i=x.description.indexOf(' ');return{tel:x.description.slice(0,i),nom:x.description.slice(i+1)}})}
+// Ce téléphone (tel) est maintenant utilisé par nom ; nom vide = plus personne. Un agent n'est joignable que sur son dernier téléphone.
+async function noterJoignable(tel,nom){
+ for(let i=0;i<6;i++){const l=await lireJoignables(),moi=l.filter(x=>x.tel===tel||nom&&x.nom===nom);
+  if(nom?moi.length===1&&moi[0].tel===tel&&moi[0].nom===nom:!moi.length)return;
+  const n=[...l.filter(x=>!moi.includes(x)),...(nom?[{tel,nom}]:[])].slice(-90),j=n.length?await tg('setMyCommands',{...joignables(),commands:JSON.stringify(n.map((x,k)=>({command:'u'+(k+1),description:`${x.tel} ${x.nom}`})))}):await tg('deleteMyCommands',joignables());
   if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
  throw Error('Occupé, réessayez')}
 // --- Photos des chargements : références Telegram des photos de chaque camion, tant qu'il est dans la liste.
@@ -148,7 +164,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v42';
+const VERSION='v43';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
