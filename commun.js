@@ -100,12 +100,14 @@ async function modifierBennes(f){const t=l=>JSON.stringify(l);
 // --- Qui est joignable sur quel numéro. Les téléphones sont partagés : le numéro est celui du téléphone, il suit la personne connectée.
 const joignables=()=>({scope:JSON.stringify({type:'chat',chat_id:chat}),language_code:'eo'});
 async function lireJoignables(){const j=await tg('getMyCommands',joignables(),{delai:15000});if(!j.ok)throw Error('Refus de Telegram');
- return j.result.filter(x=>/^u\d+$/.test(x.command)).map(x=>{const i=x.description.indexOf(' ');return{tel:x.description.slice(0,i),nom:x.description.slice(i+1)}})}
+ return j.result.filter(x=>/^u\d+$/.test(x.command)).map(x=>{const i=x.description.indexOf(' ');const[tel,fin]=x.description.slice(0,i).split('@');return{tel,fin:Number(fin)*60000||0,nom:x.description.slice(i+1)}})}
+// Fin de session à 20 h : calculée à la connexion, donc valable même téléphone éteint ou entreprise fermée
+const HEURE_FIN=20;function prochaineFin(){const d=new Date();if(d.getHours()>=HEURE_FIN)d.setDate(d.getDate()+1);d.setHours(HEURE_FIN,0,0,0);return d.getTime()}
 // Ce téléphone (tel) est maintenant utilisé par nom ; nom vide = plus personne. Un agent n'est joignable que sur son dernier téléphone.
-async function noterJoignable(tel,nom){
+async function noterJoignable(tel,nom,fin=0){fin=Math.floor(fin/60000)*60000;
  for(let i=0;i<6;i++){const l=await lireJoignables(),moi=l.filter(x=>x.tel===tel||nom&&x.nom===nom);
-  if(nom?moi.length===1&&moi[0].tel===tel&&moi[0].nom===nom:!moi.length)return;
-  const n=[...l.filter(x=>!moi.includes(x)),...(nom?[{tel,nom}]:[])].slice(-90),j=n.length?await tg('setMyCommands',{...joignables(),commands:JSON.stringify(n.map((x,k)=>({command:'u'+(k+1),description:`${x.tel} ${x.nom}`})))}):await tg('deleteMyCommands',joignables());
+  if(nom?moi.length===1&&moi[0].tel===tel&&moi[0].nom===nom&&moi[0].fin===fin:!moi.length)return;
+  const n=[...l.filter(x=>!moi.includes(x)),...(nom?[{tel,nom,fin}]:[])].slice(-90),j=n.length?await tg('setMyCommands',{...joignables(),commands:JSON.stringify(n.map((x,k)=>({command:'u'+(k+1),description:`${x.tel}${x.fin?'@'+x.fin/60000:''} ${x.nom}`})))}):await tg('deleteMyCommands',joignables());
   if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
  throw Error('Occupé, réessayez')}
 // --- Photos des chargements : références Telegram des photos de chaque camion, tant qu'il est dans la liste.
@@ -164,7 +166,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v43';
+const VERSION='v44';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}

@@ -104,7 +104,7 @@ const siteBloque=()=>exigee()&&connecte()&&SITES.includes(site);
 let monTel=lire('mon_numero'),telEnCours=false;
 const signalerTel=()=>{ecrire('tel_attente','1');envoyerTel()};
 async function envoyerTel(){if(telEnCours||!lire('tel_attente')||!monTel||!jeton||!chat)return;telEnCours=true;const qui=exigee()&&connecte()?nom:'',num=monTel;
- try{const vieux=lire('ancien_numero');if(vieux&&vieux!==num){await noterJoignable(vieux,'');ecrire('ancien_numero','')}await noterJoignable(num,qui);if((exigee()&&connecte()?nom:'')===qui&&monTel===num)ecrire('tel_attente','')}catch{}finally{telEnCours=false}}
+ try{const vieux=lire('ancien_numero');if(vieux&&vieux!==num){await noterJoignable(vieux,'');ecrire('ancien_numero','')}await noterJoignable(num,qui,Number(lire('fin_session')));if((exigee()&&connecte()?nom:'')===qui&&monTel===num)ecrire('tel_attente','')}catch{}finally{telEnCours=false}}
 setInterval(envoyerTel,30000);addEventListener('online',envoyerTel);
 function montrerSites(){$('autreNumero').hidden=!(exigee()&&nom);$('autreNumero').textContent=monTel?'Ce téléphone : '+numeroLisible(monTel):'NUMÉRO DE CE TÉLÉPHONE';$('autreNom').hidden=!(exigee()&&nom);montrer('sites')}
 // QUITTER : retour à l'accueil, on recommence prénom, code et site
@@ -123,7 +123,7 @@ async function cTaper(c){if(cQui==='#')return cNumero(c);if(Date.now()<cPause)re
  const qui=cQui,h=await empreinte(qui,cCode);cCode='';$('cSaisie').textContent='';
  if(h!==equipe.gens[qui]){if(++cEssais>=5){cEssais=0;cPause=Date.now()+30000}majEquipe();return cDire('Code incorrect')}
  cEssais=0;
- nom=qui;ecrire('nom',nom);ecrire('acces',h);ecrire('numero_plus_tard','');signalerTel();montrerSites()}
+ nom=qui;ecrire('nom',nom);ecrire('acces',h);ecrire('fin_session',String(prochaineFin()));ecrire('numero_plus_tard','');signalerTel();montrerSites()}
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.className='eff';b.onclick=()=>cTaper(c);$('cPave').append(b)}
 $('cRetour').onclick=()=>{if(cQui!=='#')return connexion();ecrire('numero_plus_tard','1');demarrer()};
 // Relit l'équipe. Ne coupe jamais une prise de photo, un envoi ou un plein en cours.
@@ -131,7 +131,13 @@ async function majEquipe(){if(!jeton||!chat)return;try{const e=await lireEquipe(
  if(connecte()){if(!$('connexion').hidden&&!exigee())demarrer();return}
  if(nom&&!equipe.gens[nom]){nom='';ecrire('nom','');signalerTel();if($('travail').hidden&&!hEtape){site='';ecrire('site','')}}
  if($('connexion').hidden?$('travail').hidden&&$('debut').hidden&&!envoiEnCours&&!hEtape&&!hSaisie&&$('hScan').hidden:!cQui)connexion()}
-setInterval(majEquipe,120000)
+setInterval(majEquipe,120000);
+// Déconnexion obligatoire à 20 h. Un travail en cours a 30 minutes pour finir ; un envoi n'est jamais coupé. Les photos en attente restent sur le téléphone.
+function finDeJournee(){if(!nom||!exigee())return false;const fin=Number(lire('fin_session'));if(!fin){ecrire('fin_session',String(prochaineFin()));signalerTel();return false}
+ if(Date.now()<fin||envoiEnCours||enregistre)return false;if(Date.now()<fin+1800000&&(!$('travail').hidden||hEtape||hSaisie||!$('hScan').hidden))return false;
+ nom='';ecrire('nom','');ecrire('acces','');site='';ecrire('site','');ecrire('fin_session','');signalerTel();return true}
+function verifierFin(){if(finDeJournee()){hEtape=0;hSaisie='';connexion();cDire('Fin de journée (20 h) : reconnectez-vous')}}
+setInterval(verifierFin,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierFin()})
 // Tous les agents arrivent sur les camions et reçoivent les alertes. Un téléphone sans la clé du bot n'a que les heures et le gasoil.
 let role='cariste';function fixerRole(){role=jeton&&chat?'cariste':'pelle';ecrire('role',role)}
 $('autreSite').onclick=quitter;
@@ -321,7 +327,7 @@ surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reloa
 // Prénom, site, puis directement la page des camions. Tout est mémorisé : un téléphone par agent.
 let enginAttendu='',siteAttendu='';
 function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('engin')){enginAttendu=h.get('engin');siteAttendu=h.get('site')||'';history.replaceState(null,'',location.pathname)}
- fixerRole();if(!connecte())return connexion();if(!SITES.includes(site))return montrerSites();if(exigee()&&!monTel&&!lire('numero_plus_tard')&&!enginAttendu)return connexion('#');
+ fixerRole();if(finDeJournee()){connexion();return cDire('Fin de journée (20 h) : reconnectez-vous')}if(!connecte())return connexion();if(!SITES.includes(site))return montrerSites();if(exigee()&&!monTel&&!lire('numero_plus_tard')&&!enginAttendu)return connexion('#');
  if(enginAttendu){const e=enginAttendu;enginAttendu='';return ouvrirHeures(e,false,siteAttendu)}if(role==='pelle'){if(lire('h_flux'))return ouvrirHeures();montrer('');return demanderCle('Demandez le QR code à l’exploitation')}
  ouvrirCamions()}
 $('heuresChariot').onclick=()=>ouvrirHeures('',true);
