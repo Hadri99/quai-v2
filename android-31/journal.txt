@@ -1,0 +1,16 @@
+installation ok, Android 12
+app ouverte : fr.cprrecyclage.quai/.MainActivity
+en veille : mWakefulness=Asleep, service : 1
+autre site ou deja charge : mWakefulness=Asleep (doit rester en veille)
+nouveau camion : mWakefulness=Awake, ecran : fr.cprrecyclage.quai/.AlerteActivity, son : 1 piste, vibration oui
+12 s plus tard : son 1 piste, vibration oui, ecran fr.cprrecyclage.quai/.AlerteActivity
+liste partagee apres VU : BRAILLE | AB-123-CD | Carton | 24/12 12:01 | - | 30 prévues | VU KARIM
+apres VU : son 0 piste, vibration non, ecran , verrouille : mDreamingLockscreen=true
+20 s apres VU : mWakefulness=Asleep (ne doit pas resonner)
+2e camion : mWakefulness=Awake, ecran fr.cprrecyclage.quai/.AlerteActivity, son 1 piste, vibration oui
+VU par un collegue : son 0 piste, vibration non, ecran 
+camion retire : son 0 piste, vibration non, ecran 
+avant la fin : service 1
+apres la fin : service 0
+camion apres la fin : mWakefulness=Asleep (doit rester en veille)
+plantages : 0

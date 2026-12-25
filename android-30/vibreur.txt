@@ -1,0 +1,19 @@
+Can't find service: vibrator_manager
+Vibrator Service:
+  mCurrentVibration=null
+  mCurrentExternalVibration=null  mVibratorUnderExternalControl=false
+  mIsVibrating=false
+  mVibratorStateListeners Count=0
+  mLowPowerMode=false
+  mHapticFeedbackIntensity=2
+  mNotificationIntensity=2
+  mRingIntensity=2
+  mSupportedEffects=[0, 2]
+
+  Previous ring vibrations:
+  Previous notification vibrations:
+  Previous alarm vibrations:
+    startTime: Dec 25, 2026, 8:13:14 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 25, 2026, 8:14:24 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+  Previous vibrations:
+  Previous external vibrations:

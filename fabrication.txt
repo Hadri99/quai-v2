@@ -1,0 +1,9 @@
+Plateforme /usr/local/lib/android/sdk/platforms/android-34/android.jar, outils /usr/local/lib/android/sdk/build-tools/37.0.0
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+V3.0 Signer: certificate DN: CN=Essai
+V3.0 Signer: certificate SHA-256 digest: b6b591bbfae38e54c2abe1217f6364fc1cfc02b8d8c6d87b866749daca38a48b
+-rw-r--r-- 1 runner runner 29230 Dec 25 08:10 sortie/quai-essai.apk
+-rw-r--r-- 1 runner runner 29230 Dec 25 08:10 sortie/quai.apk

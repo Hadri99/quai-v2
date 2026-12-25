@@ -1,0 +1,23 @@
+Vibrator Manager Service:
+  mVibrationSettings:
+    VibrationSettings{mVibrateInputDevices=false, mVibrateWhenRinging=false, mApplyRampingRinger=false, mLowPowerMode=false, mZenMode=ZEN_MODE_OFF, mProcStatesCache={1000=0, 1001=0, 1002=0, 1068=0, 1073=0, 10056=15, 10063=19, 10097=8, 10100=5, 10101=5, 10102=5, 10109=19, 10112=19, 10114=7, 10118=19, 10119=19, 10122=19, 10124=19, 10126=19, 10133=5, 10134=1, 10135=19, 10136=5, 10141=0, 10142=19, 10145=4, 99000=4}, mHapticChannelMaxVibrationAmplitude=NaN, mRampStepDuration=5, mRampDownDuration=0, mHapticFeedbackIntensity=LOW, mHapticFeedbackDefaultIntensity=MEDIUM, mNotificationIntensity=LOW, mNotificationDefaultIntensity=MEDIUM, mRingIntensity=OFF, mRingDefaultIntensity=MEDIUM}
+
+  mVibratorControllers:
+    VibratorController{mVibratorInfo=VibratorInfo{mId=1, mCapabilities=[ON_CALLBACK, PERFORM_CALLBACK, COMPOSE_EFFECTS, COMPOSE_PWLE_EFFECTS, ALWAYS_ON_CONTROL, AMPLITUDE_CONTROL, FREQUENCY_CONTROL, EXTERNAL_CONTROL, EXTERNAL_AMPLITUDE_CONTROL], mCapabilities flags=11111111111, mSupportedEffects=[CLICK, TICK], mSupportedBraking=[NONE, CLAB], mSupportedPrimitives=[PRIMITIVE_NOOP, PRIMITIVE_CLICK, PRIMITIVE_THUD, PRIMITIVE_SPIN, PRIMITIVE_QUICK_RISE, PRIMITIVE_SLOW_RISE, PRIMITIVE_QUICK_FALL, PRIMITIVE_TICK, PRIMITIVE_LOW_TICK], mPrimitiveDelayMax=1000, mCompositionSizeMax=256, mPwlePrimitiveDurationMax=16383, mPwleSizeMax=126, mQFactor=11.0, mFrequencyMapping=FrequencyMapping{mRelativeFrequencyRange=[-1.1111112, 1.0], mMinFrequency=140.0, mResonantFrequency=150.0, mMaxFrequency=159.0, mFrequencyResolution=1.0, mSuggestedSafeRange=200.0, mMaxAmplitudes count=20}}, mIsVibrating=false, mCurrentAmplitude=0.0, mIsUnderExternalControl=false, mVibratorStateListeners count=0}
+
+  mCurrentVibration:
+    null
+
+  mNextVibration:
+    null
+
+  mCurrentExternalVibration:
+    null
+
+
+  Previous vibrations for usage ALARM:
+    startTime: 12-25 08:18:56.251, endTime: 12-25 08:19:25.700, status: cancelled, effect: Mono{mEffect=Composed{segments=[Step{amplitude=0.0, frequency=0.0, duration=0}, Step{amplitude=1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=2400}], repeat=0}}, originalEffect: Mono{mEffect=Composed{segments=[Step{amplitude=0.0, frequency=0.0, duration=0}, Step{amplitude=-1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=-1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=-1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=2400}], repeat=0}}, scale: 0.00, attrs: VibrationAttributes: Usage=ALARM Audio Usage= USAGE_ALARM Flags=0, uid: 10145, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: 12-25 08:20:09.376, endTime: 12-25 08:20:19.964, status: cancelled, effect: Mono{mEffect=Composed{segments=[Step{amplitude=0.0, frequency=0.0, duration=0}, Step{amplitude=1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=2400}], repeat=0}}, originalEffect: Mono{mEffect=Composed{segments=[Step{amplitude=0.0, frequency=0.0, duration=0}, Step{amplitude=-1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=-1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=150}, Step{amplitude=-1.0, frequency=0.0, duration=300}, Step{amplitude=0.0, frequency=0.0, duration=2400}], repeat=0}}, scale: 0.00, attrs: VibrationAttributes: Usage=ALARM Audio Usage= USAGE_ALARM Flags=0, uid: 10145, opPkg: fr.cprrecyclage.quai, reason: null
+
+  Previous external vibrations:
+Can't find service: vibrator
