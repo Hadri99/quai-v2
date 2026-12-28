@@ -147,13 +147,14 @@ setInterval(verifierFin,20000);document.addEventListener('visibilitychange',()=>
 // Tous les agents arrivent sur les camions et reçoivent les alertes. Un téléphone sans la clé du bot n'a que les heures et le gasoil.
 let role='cariste';function fixerRole(){role=jeton&&chat?'cariste':'pelle';ecrire('role',role)}
 $('autreSite').onclick=quitter;
-// Verre : montré aux seuls agents désignés. Le mécanicien (« Coquilles ») ne reçoit que ces camions, quel que soit son site, pour poser les coquilles.
+// Verre : montré aux seuls agents désignés, quel que soit le site qu'ils ont choisi. Le mécanicien (« Coquilles ») ne reçoit que ces camions, quel que soit son site, pour poser les coquilles.
 const estMeca=()=>exigee()&&!!nom&&(equipe.mecas||[]).includes(nom)&&!(equipe.verres||[]).includes(nom);
 const voit=c=>estMeca()?c.matiere==='Verre':c.matiere!=='Verre'||!exigee()||(equipe.verres||[]).includes(nom), sansK=k=>sansBalles(k.split('|')[2]);
-const maListe=()=>liste.filter(c=>(estMeca()||c.site===site)&&voit(c)), traite=c=>charge(c)||!!(estMeca()?c.coq:c.vu);
+const estVerre=()=>exigee()&&!!nom&&(equipe.verres||[]).includes(nom);
+const maListe=()=>liste.filter(c=>(c.site===site||c.matiere==='Verre'&&(estMeca()||estVerre()))&&voit(c)), traite=c=>charge(c)||!!(estMeca()?c.coq:c.vu);
 const coqTexte=c=>c.coq?`coquilles : vu par ${c.coq.replace(/^(\S+) (.*)$/,'$2 à $1')}`:'coquilles en attente';
 function detail(c){if(estMeca())return`Verre · ${c.site} · `+(charge(c)?'CHARGÉ':c.coq?'VU':'COQUILLES À INSTALLER');
- return c.matiere+(charge(c)?(c.balles?` · ${c.balles} balles`:'')+(c.matiere==='Verre'?' · CHARGÉ':' · ENVOYÉ'):(c.prevu?` · ${c.prevu} balles`:'')+(c.vu?c.vu==='OUI'?' · VU':` · VU par ${c.vu}`:'')+(c.matiere==='Verre'?' · '+coqTexte(c):''))}
+ return c.matiere+(c.site!==site?' · '+c.site:'')+(charge(c)?(c.balles?` · ${c.balles} balles`:'')+(c.matiere==='Verre'?' · CHARGÉ':' · ENVOYÉ'):(c.prevu?` · ${c.prevu} balles`:'')+(c.vu?c.vu==='OUI'?' · VU':` · VU par ${c.vu}`:'')+(c.matiere==='Verre'?' · '+coqTexte(c):''))}
 function dessiner(attente={}){const fini=c=>estMeca()?traite(c):charge(c),l=maListe().sort((a,b)=>fini(a)-fini(b));
  $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=fini(c)?'vert':'bleu';i.textContent=c.immat;m.textContent=detail(c);b.append(i,m);
   if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>estMeca()?traite(c)||acquitter([cleCamion(c)]):c.matiere==='Verre'?ouvrirVerre(c):ouvrirCamera(c);return b}));if(!$('verre').hidden)dessinerV();return l}
@@ -173,7 +174,7 @@ for(const e of['pointerup','click','keydown'])addEventListener(e,activerSon);
 // Alerte tant que le cariste n'a pas appuyé sur VU (ou ouvert le camion). Conservée si l'app est fermée puis rouverte.
 let aVoir=[];
 const cleAcquis=()=>'acquis_'+(estMeca()?'MECA':site), lireAcquis=()=>{try{return JSON.parse(lire(cleAcquis())||'null')}catch{return null}};
-function acquitter(cles){const ici=(estMeca()?maListe():liste.filter(c=>c.site===site)).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire(cleAcquis(),JSON.stringify(ici.filter(k=>a.has(k))));
+function acquitter(cles){const ici=(estMeca()?maListe():liste.filter(c=>c.site===site||c.matiere==='Verre')).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire(cleAcquis(),JSON.stringify(ici.filter(k=>a.has(k))));
  const n=liste.filter(c=>cles.includes(cleCamion(c))&&!traite(c)).map(cleCamion);
  if(n.length){if(estMeca()){const v=releve('',0).heure+' '+nom;ecrire('coq_attente',JSON.stringify([...coqAttente().filter(x=>!n.includes(x.k)),...n.map(k=>({k,v}))]))}else ecrire('vu_attente',JSON.stringify([...new Set([...vuAttente(),...n])]));partagerVu()}alertes()}
 // Un seul VU suffit pour le site : il est inscrit dans la liste partagée. Sans réseau, il est gardé et repart plus tard.
@@ -183,12 +184,12 @@ async function partagerVu(){const k=vuAttente(),q=coqAttente();if(vuEnCours||!(k
  try{const l=await modifierListe(l=>l.map(c=>{const z=cleCamion(c),y=q.find(x=>x.k===z);return{...c,...(k.includes(z)&&!c.vu&&!charge(c)?{vu:nom||'OUI'}:{}),...(y&&!c.coq?{coq:y.v}:{})}}));
   ecrire('vu_attente',JSON.stringify(vuAttente().filter(x=>!k.includes(x))));ecrire('coq_attente',JSON.stringify(coqAttente().filter(x=>!q.some(y=>y.k===x.k))));
   if(!envoiEnCours){liste=l;ecrire('liste',JSON.stringify(l));if(!$('camions').hidden||!$('verre').hidden)dessiner(await enAttente())}}catch{}finally{vuEnCours=false}}
-function alertes(){ecrire('voit_verre',voit({matiere:'Verre'})?'1':'0');ecrire('est_meca',estMeca()?'1':'0');ecrire('cle_acquis',cleAcquis());const l=maListe();let a=lireAcquis();
+function alertes(){ecrire('voit_verre',voit({matiere:'Verre'})?'1':'0');ecrire('est_meca',estMeca()?'1':'0');ecrire('est_verre',estVerre()?'1':'0');ecrire('cle_acquis',cleAcquis());const l=maListe();let a=lireAcquis();
  if(!a){a=l.filter(c=>c.matiere!=='Verre').map(cleCamion);ecrire(cleAcquis(),JSON.stringify(a))}aVoir=l.filter(c=>!traite(c)&&!a.includes(cleCamion(c)));
  const visible=role==='cariste'&&aVoir.length>0&&!['camions','travail','heures','nettoyage','contacts','verre'].every(x=>$(x).hidden);$('nouveau').hidden=!visible;
  sonne=visible;$('flash').className=visible?'on':'';if(!visible)return;
  const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b'),m=estMeca();b.textContent=c.immat;
- $('nvTexte').replaceChildren(m?(n>1?`${n} INSTALLATIONS COQUILLES`:'INSTALLATION COQUILLES'):n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):m?'Verre · '+c.site:c.matiere+(c.prevu?` · ${c.prevu} balles`:''));
+ $('nvTexte').replaceChildren(m?(n>1?`${n} INSTALLATIONS COQUILLES`:'INSTALLATION COQUILLES'):n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):m?'Verre · '+c.site:c.matiere+(c.site!==site?' · '+c.site:'')+(c.prevu?` · ${c.prevu} balles`:''));
  boucle()}
 addEventListener('storage',e=>{if(e.key===cleAcquis())alertes()});
 $('vu').onclick=()=>acquitter(aVoir.map(cleCamion));
