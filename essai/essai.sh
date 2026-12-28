@@ -36,9 +36,9 @@ adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell input k
 sleep 60; dire "apres la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"; printf 'CAMIONS À CHARGER\nBRAILLE | GH-789-IJ | Carton | 24/12 20:30' > liste.txt; sleep 16; dire "camion apres la fin : $(reveil) (doit rester en veille)"
 # Mécanicien : verre d'un autre site, seul le verre le réveille, son VU est noté à part
 adb shell am force-stop $P; printf 'CAMIONS À CHARGER\nBRAILLE | AA-111-AA | Carton | 28/12 10:00' > liste.txt; sed 's#<string name="site">BRAILLE#<string name="site">LUSSAC#;s#</map>#<boolean name="meca" value="true" /></map>#' quai.xml > meca.xml; adb push meca.xml /data/local/tmp/quai.xml >/dev/null; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14; dire "mecanicien, carton : $(reveil) (doit rester en veille)"
+adb shell input keyevent WAKEUP; sleep 1; timeout 20 adb shell am start -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14; dire "mecanicien, carton : $(reveil) (doit rester en veille)"
 printf 'CAMIONS À CHARGER\nBRAILLE | VR-222-RR | Verre | 28/12 10:05' > liste.txt; sleep 16; dire "mecanicien, verre : $(reveil), ecran $(haut), son $(vibre)"; adb exec-out screencap -p > $R/5-coquilles.png
 adb shell input tap $B; sleep 6; dire "liste apres VU : $(tail -1 liste.txt), son $(vibre)"
-adb shell input keyevent WAKEUP; adb shell locksettings clear --old 1234 >/dev/null; adb shell wm dismiss-keyguard; adb shell input keyevent HOME; sleep 2; adb shell input swipe 240 800 240 200 200; sleep 3; adb exec-out screencap -p > $R/4-applis.png
+adb shell input keyevent WAKEUP; timeout 20 adb shell locksettings clear --old 1234 >/dev/null; timeout 10 adb shell wm dismiss-keyguard; adb shell input keyevent HOME; sleep 2; adb shell input swipe 240 800 240 200 200; sleep 3; adb exec-out screencap -p > $R/4-applis.png
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > $R/erreurs.txt; dire "plantages : $(grep -c FATAL $R/erreurs.txt)"
 kill $T; exit 0
