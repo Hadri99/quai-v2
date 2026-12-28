@@ -1,0 +1,14 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101418"><title>CPR - Choix du son</title><link rel="icon" href="cpr.png"><link rel="stylesheet" href="commun.css">
+<style>body{overflow:auto}main{max-width:620px;margin:0 auto;padding:18px 16px 32px;display:flex;flex-direction:column;gap:12px}h1{font-size:28px;margin:0}p{margin:0;font-size:17px;line-height:1.4}
+.son{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;width:100%;min-height:104px;padding:14px 18px;text-align:left;font-weight:400;background:#26303a}.son i{grid-row:1/3;font-style:normal;font-size:34px;font-weight:800;width:44px;text-align:center}.son b{font-size:23px;line-height:1.15}.son span{font-size:16px;line-height:1.35}.son[aria-pressed=true]{background:#ffd24a;color:#101418}
+#stop{position:sticky;bottom:12px;min-height:76px;font-size:24px}</style></head><body><main>
+<h1>Choisir le son d’alerte</h1><p>Touchez un son : il tourne en boucle, comme une vraie alerte. Montez le volume du téléphone, et écoutez près d’un engin en marche.</p>
+<div id="liste" style="display:contents"></div><button class="vert" id="stop" hidden>VU (couper)</button></main>
+<script src="sons.js"></script><script>
+const $=i=>document.getElementById(i);let ctx=null,couper=null,horloge=0,actuel='';
+function arreter(){clearInterval(horloge);if(couper)couper();couper=null;actuel='';if(navigator.vibrate)navigator.vibrate(0);for(const b of $('liste').children)b.setAttribute('aria-pressed','false');$('stop').hidden=true}
+async function ecouter(s,b){const avant=actuel;arreter();if(avant===s.id)return;actuel=s.id;b.setAttribute('aria-pressed','true');$('stop').hidden=false;ctx=ctx||new AudioContext();if(ctx.state!=='running')await ctx.resume();if(actuel!==s.id)return;
+ const tour=()=>{if(couper)couper();couper=jouerSon(ctx,s);if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])};tour();horloge=setInterval(tour,3600)}
+SONS.forEach((s,n)=>{const b=document.createElement('button'),i=document.createElement('i'),t=document.createElement('b'),d=document.createElement('span');b.className='son';b.setAttribute('aria-pressed','false');i.textContent=n||'0';t.textContent=s.nom;d.textContent=s.texte;b.append(i,t,d);b.onclick=()=>ecouter(s,b);$('liste').append(b)});
+$('stop').onclick=arreter;document.addEventListener('visibilitychange',()=>{if(document.hidden)arreter()});
+</script></body></html>
