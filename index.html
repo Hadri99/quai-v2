@@ -36,7 +36,7 @@ video{width:100%;height:100%;object-fit:contain}
 #message{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px)}
 #message:not(.ok):not(.ko){background:#26303ae6}
 #lumiere{position:absolute;left:8px;bottom:8px;min-height:64px;padding:0 18px;font-size:18px}
-#mini{position:absolute;right:8px;bottom:8px;width:84px;border:3px solid #fff;border-radius:8px}
+#mini{position:absolute;right:8px;bottom:8px;width:58px;border:3px solid #fff;border-radius:8px}
 #eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#eclair.on{opacity:.9;transition:none}
 #noter{min-height:72px;font-size:26px}
 #photo svg{display:block;margin:auto;height:62%;max-width:80%}
@@ -46,7 +46,18 @@ video{width:100%;height:100%;object-fit:contain}
 #pave button{background:#3a444f;font-size:38px;min-height:0}#pave #effacer{grid-column:2/4;font-size:24px}
 #boutons{display:grid;grid-template:150px/1fr 1fr;gap:18px}.saisie #boutons{grid-template-rows:96px}
 #photo,#envoyer{padding:6px;font-size:clamp(24px,7.4vw,40px);line-height:1.15}
-@media(orientation:landscape){#travail{display:grid;grid-template:auto auto 1fr/1fr 34%}#vue,#pave{grid-area:1/1/4/2}#noter{min-height:56px;font-size:20px}.haut{min-width:0}#boutons,.saisie #boutons{grid-template:1fr 1fr/1fr;grid-row:3;grid-column:2}#travail #photo,#travail #envoyer{font-size:clamp(20px,3.6vw,40px)}}
+/* Écran photo : image bord à bord, plaque posée dessus, trois boutons sur une ligne en bas */
+#travail:not(.saisie){display:grid;gap:8px;padding:0 8px max(8px,env(safe-area-inset-bottom));grid-template:minmax(0,1fr) 112px/1fr 1.35fr 1fr}
+#travail:not(.saisie) #boutons{display:contents}#travail:not(.saisie) #vue{grid-area:1/1/2/4;margin:0 -8px;border-radius:0}
+#travail:not(.saisie) .haut{grid-area:1/1/2/4;align-self:start;z-index:2;margin:0 -8px;padding:max(6px,env(safe-area-inset-top)) 10px 6px;background:#101418b3}#travail:not(.saisie) .haut button{min-height:54px}
+#travail:not(.saisie) #message{top:76px}#travail:not(.saisie) #noter{grid-area:2/1;min-height:0;padding:4px;font-size:clamp(15px,4.3vw,22px);line-height:1.15}#travail:not(.saisie) #photo{grid-area:2/2}#travail:not(.saisie) #envoyer{grid-area:2/3;padding:4px;font-size:clamp(15px,4.6vw,24px)}
+#travail:not(.saisie) #noter[hidden]~#boutons #photo{grid-area:2/1/3/3}#travail.zone:not(.saisie) #noter[hidden]~#boutons #photo{grid-area:2/1/3/4}
+@media(orientation:landscape){.haut{min-width:0}
+#travail:not(.saisie){padding:8px 8px 8px 0;grid-template:auto minmax(48px,.8fr) minmax(0,1.6fr) minmax(0,1fr)/minmax(0,1fr) clamp(170px,26%,260px)}
+#travail:not(.saisie) #vue{grid-area:1/1/5/2;margin:-8px 0}#travail:not(.saisie) .haut{grid-area:1/2;margin:0;padding:0;background:none;gap:6px}#travail:not(.saisie) .haut button{min-height:48px;padding:0 10px;font-size:15px}#travail:not(.saisie) #camion b{font-size:18px;white-space:nowrap}#travail:not(.saisie) #camion span{font-size:14px}
+#travail:not(.saisie) #message{top:8px}#travail:not(.saisie) #noter{grid-area:2/2;font-size:17px}#travail:not(.saisie) #photo{grid-area:3/2}#travail:not(.saisie) #envoyer{grid-area:4/2;font-size:20px}
+#travail:not(.saisie) #noter[hidden]~#boutons #photo{grid-area:2/2/4/3}#travail.zone:not(.saisie) #noter[hidden]~#boutons #photo{grid-area:2/2/5/3}
+#travail.saisie{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 34%}.saisie #pave{grid-area:1/1/3/2;grid-template:minmax(40px,.9fr) repeat(4,minmax(0,1fr))/repeat(3,1fr)}.saisie #boutons{grid-template:minmax(0,1fr) minmax(0,1fr)/1fr;grid-area:2/2}#travail.saisie #photo,#travail.saisie #envoyer{font-size:20px;min-height:0}}
 </style></head><body>
 <form id="debut" hidden><label for="code">Clé du bot Telegram</label><input id="code" type="password" autocomplete="off"><p id="alerte" role="alert"></p><button class="bleu grand" id="valider">OK</button><button type="button" class="gris grand" id="scanCle">SCANNER LE QR CODE</button></form>
 <div id="flash"></div><div id="nouveau" hidden><div id="nvTexte" role="alert"></div><button class="vert" id="vu">VU</button></div>
