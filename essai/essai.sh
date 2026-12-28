@@ -11,7 +11,7 @@ adb install -r -g ../sortie/quai-essai.apk >/dev/null && dire "installation ok, 
 adb shell dumpsys deviceidle whitelist +$P >/dev/null
 cat > quai.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><string name="jeton">42:ESSAI</string><string name="chat">-1</string><string name="site">BRAILLE</string><string name="role">cariste</string><string name="nom">KARIM</string><string name="acquis">[]</string><string name="api">http://10.0.2.2:8080</string></map>
+<map><string name="jeton">42:ESSAI</string><string name="chat">-1</string><string name="site">BRAILLE</string><string name="role">cariste</string><string name="nom">KARIM</string><boolean name="verre" value="false" /><string name="acquis">[]</string><string name="api">http://10.0.2.2:8080</string></map>
 X
 adb push quai.xml /data/local/tmp/ >/dev/null; adb shell "run-as $P mkdir -p shared_prefs; cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
 adb shell wm size 480x960; adb shell wm density 213; adb shell locksettings set-pin 1234 >/dev/null; for x in CAMERA POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
@@ -19,8 +19,8 @@ adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Status|Total
 adb exec-out screencap -p > $R/1-app.png; dire "app ouverte : $(haut)"
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14
 dire "en veille : $(reveil), service : $(adb shell dumpsys activity services $P | grep -c isForeground=true)"
-printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE | VV-111-VV | Carton | 24/12 11:00 | 20 balles' > liste.txt; sleep 14
-dire "autre site ou deja charge : $(reveil) (doit rester en veille)"
+printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE | VR-222-RR | Verre | 24/12 11:30\nBRAILLE | BB-333-BB | Écrit couleur | 24/12 11:40 | 0 balles\nBRAILLE | VV-111-VV | Carton | 24/12 11:00 | 20 balles' > liste.txt; sleep 14
+dire "autre site, deja charge, ou verre pour un autre agent : $(reveil) (doit rester en veille)"
 printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE | AB-123-CD | Carton | 24/12 12:01 | - | 30 prévues' > liste.txt; sleep 16
 dire "nouveau camion : $(reveil), ecran : $(haut), son : $(vibre)"
 adb exec-out screencap -p > $R/2-alerte.png; cp $R/audio.txt $R/audio-alerte.txt; cp $R/vibreur.txt $R/vibreur-alerte.txt; sleep 12; dire "12 s plus tard : son $(vibre), ecran $(haut)"
