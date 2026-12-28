@@ -39,6 +39,10 @@ adb shell am force-stop $P; printf 'CAMIONS À CHARGER\nBRAILLE | AA-111-AA | Ca
 adb shell input keyevent WAKEUP; sleep 1; timeout 20 adb shell am start -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14; dire "mecanicien, carton : $(reveil) (doit rester en veille)"
 printf 'CAMIONS À CHARGER\nBRAILLE | VR-222-RR | Verre | 28/12 10:05' > liste.txt; sleep 16; dire "mecanicien, verre : $(reveil), ecran $(haut), son $(vibre)"; adb exec-out screencap -p > $R/5-coquilles.png
 adb shell input tap $B; sleep 6; dire "liste apres VU : $(tail -1 liste.txt), son $(vibre)"
+# Agent « Verre » connecté à LUSSAC : le carton de BRAILLE ne sonne pas, le verre de BRAILLE sonne
+adb shell am force-stop $P; printf 'CAMIONS À CHARGER\nBRAILLE | AA-111-AA | Carton | 28/12 10:00' > liste.txt; sed 's#<string name="site">BRAILLE#<string name="site">LUSSAC#;s#name="verre" value="false"#name="verre" value="true"#;s#</map>#<boolean name="partout" value="true" /></map>#' quai.xml > verre.xml; adb push verre.xml /data/local/tmp/quai.xml >/dev/null; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
+adb shell input keyevent WAKEUP; sleep 1; timeout 20 adb shell am start -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14; dire "verre a LUSSAC, carton BRAILLE : $(reveil) (doit rester en veille)"
+printf 'CAMIONS À CHARGER\nBRAILLE | VS-444-SS | Verre | 28/12 10:15' > liste.txt; sleep 16; dire "verre a LUSSAC, verre BRAILLE : $(reveil), ecran $(haut), son $(vibre)"; adb shell input tap $B; sleep 6; dire "liste apres VU : $(tail -1 liste.txt)"
 adb shell input keyevent WAKEUP; timeout 20 adb shell locksettings clear --old 1234 >/dev/null; timeout 10 adb shell wm dismiss-keyguard; adb shell input keyevent HOME; sleep 2; adb shell input swipe 240 800 240 200 200; sleep 3; adb exec-out screencap -p > $R/4-applis.png
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > $R/erreurs.txt; dire "plantages : $(grep -c FATAL $R/erreurs.txt)"
 kill $T; exit 0

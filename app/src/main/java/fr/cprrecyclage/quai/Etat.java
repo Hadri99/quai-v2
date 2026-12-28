@@ -37,7 +37,7 @@ final class Etat {
         if (o.optString("jeton").isEmpty()) return;
         SharedPreferences.Editor e = prefs(c).edit();
         for (String k : new String[]{"jeton", "chat", "site", "role", "nom"}) e.putString(k, o.optString(k));
-        e.putBoolean("meca", o.optBoolean("meca")).putBoolean("verre", o.optBoolean("verre", true)).putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
+        e.putBoolean("meca", o.optBoolean("meca")).putBoolean("partout", o.optBoolean("partout")).putBoolean("verre", o.optBoolean("verre", true)).putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
     }
 
     static synchronized void marquerVus(Context c, List<Camion> l) {
@@ -95,6 +95,7 @@ final class Etat {
         if (m == null) return null;
         String texte = m.optString("text");
         boolean meca = meca(c);
+        String site = p.getString("site", "");
         Set<String> connus = new HashSet<>();
         for (String v : p.getStringSet("vus", new HashSet<>())) if (v.startsWith("COQ~") == meca) connus.add(meca ? v.substring(4) : v);
         try {
@@ -105,7 +106,7 @@ final class Etat {
         String[] lignes = texte.split("\\r?\\n");
         for (int i = 1; i < lignes.length; i++) {
             String[] x = lignes[i].split(" \\| ");
-            if (x.length < 4 || !meca && !x[0].equals(p.getString("site", ""))) continue;
+            if (x.length < 4 || !meca && !x[0].equals(site) && !(x[2].equals("Verre") && p.getBoolean("partout", false))) continue;
             if (x.length > 4 && x[4].matches("\\d+ balles") || !meca && x.length > 6 && x[6].startsWith("VU ")) continue;
             if (meca && (!x[2].equals("Verre") || x.length > 8 && x[8].startsWith("COQ "))) continue;
             // Le verre ne sonne que chez les agents désignés côté exploitation
@@ -113,7 +114,7 @@ final class Etat {
             String cle = x[0] + "|" + x[1] + "|" + x[2] + "|" + x[3];
             if (connus.contains(cle)) continue;
             String prevu = x.length > 5 && x[5].matches("\\d+ .*") ? " - " + x[5].replaceAll("\\D", "") + " balles" : "";
-            r.add(meca ? new Camion("COQ~" + cle, x[1], "Verre - " + x[0]) : new Camion(cle, x[1], x[2] + prevu));
+            r.add(meca ? new Camion("COQ~" + cle, x[1], "Verre - " + x[0]) : new Camion(cle, x[1], x[2] + (x[0].equals(site) ? "" : " - " + x[0]) + prevu));
         }
         return r;
     }

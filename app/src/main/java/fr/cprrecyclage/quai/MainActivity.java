@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
     /** L'app web garde les réglages ; le service en a besoin quand elle n'est plus à l'écran. */
     private void recopier() {
         if (!chargee) return;
-        web.evaluateJavascript("(()=>{const l=k=>localStorage.getItem(k)||'',s=l('site');return JSON.stringify({jeton:l('jeton'),chat:l('chat'),site:s,role:l('role'),nom:l('nom'),verre:l('voit_verre')!=='0',meca:l('est_meca')==='1',fin:Number(l('fin_session'))||0,acquis:l(l('cle_acquis')||'acquis_'+s)})})()", v -> {
+        web.evaluateJavascript("(()=>{const l=k=>localStorage.getItem(k)||'',s=l('site');return JSON.stringify({jeton:l('jeton'),chat:l('chat'),site:s,role:l('role'),nom:l('nom'),verre:l('voit_verre')!=='0',meca:l('est_meca')==='1',partout:l('est_verre')==='1',fin:Number(l('fin_session'))||0,acquis:l(l('cle_acquis')||'acquis_'+s)})})()", v -> {
             try {
                 boolean avant = Etat.configure(this);
                 Etat.recopier(this, new JSONObject((String) new JSONTokener(v).nextValue()));
@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
         Set<String> vus = Etat.prefs(this).getStringSet("vus", new HashSet<>());
         if (vus.isEmpty()) return;
         js("(()=>{try{const v=" + new JSONArray(vus) + ",s=localStorage.getItem('site'),k='acquis_'+s,a=new Set(JSON.parse(localStorage.getItem(k)||'[]'));"
-                + "v.filter(x=>x.startsWith(s+'|')).forEach(x=>a.add(x));localStorage.setItem(k,JSON.stringify([...a]));"
+                + "v.filter(x=>x.startsWith(s+'|')||!x.startsWith('COQ~')&&x.split('|')[2]==='Verre').forEach(x=>a.add(x));localStorage.setItem(k,JSON.stringify([...a]));"
                 + "const q=v.filter(x=>x.startsWith('COQ~')).map(x=>x.slice(4));if(q.length)localStorage.setItem('acquis_MECA',JSON.stringify([...new Set([...JSON.parse(localStorage.getItem('acquis_MECA')||'[]'),...q])]));alertes()}catch(e){}})()");
         // Garde seulement les plus récents ; l'app web les connaît désormais
         if (vus.size() > 200) Etat.prefs(this).edit().putStringSet("vus", new HashSet<>()).apply();
