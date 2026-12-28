@@ -37,7 +37,7 @@ final class Etat {
         if (o.optString("jeton").isEmpty()) return;
         SharedPreferences.Editor e = prefs(c).edit();
         for (String k : new String[]{"jeton", "chat", "site", "role", "nom"}) e.putString(k, o.optString(k));
-        e.putBoolean("verre", o.optBoolean("verre", true)).putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
+        e.putBoolean("meca", o.optBoolean("meca")).putBoolean("verre", o.optBoolean("verre", true)).putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
     }
 
     static synchronized void marquerVus(Context c, List<Camion> l) {
@@ -61,18 +61,31 @@ final class Etat {
         return de != null && String.valueOf(de.optLong("id")).equals(bot) && m.optString("text").startsWith(TITRE) ? m : null;
     }
 
-    /** Inscrit « VU PRÉNOM » sur les lignes concernées. Le premier VU est gardé. Même format que commun.js. */
+    /** Mécanicien : prévenu pour les coquilles des camions de verre, quel que soit son site. Ses clés sont préfixées COQ~. */
+    static boolean meca(Context c) { return prefs(c).getBoolean("meca", false); }
+
+    /** Inscrit « VU PRÉNOM » (champ 7) ou « COQ HEURE PRÉNOM » (champ 9). Le premier est gardé. Même format que commun.js. */
     static String avecVu(String texte, Set<String> cles, String nom) {
+        String qui = nom.isEmpty() ? "OUI" : nom, heure = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(new java.util.Date());
         String[] l = texte.split("\\r?\\n");
         for (int i = 1; i < l.length; i++) {
-            String[] x = l[i].split(" \\| ");
-            if (x.length < 4 || x.length > 6 || !cles.contains(x[0] + "|" + x[1] + "|" + x[2] + "|" + x[3])) continue;
-            if (x.length > 4 && x[4].matches("\\d+ balles")) continue;
-            StringBuilder s = new StringBuilder(l[i]);
-            for (int n = x.length; n < 6; n++) s.append(" | -");
-            l[i] = s.append(" | VU ").append(nom.isEmpty() ? "OUI" : nom).toString();
+            List<String> x = new ArrayList<>(java.util.Arrays.asList(l[i].split(" \\| ")));
+            if (x.size() < 4) continue;
+            String cle = x.get(0) + "|" + x.get(1) + "|" + x.get(2) + "|" + x.get(3);
+            if (x.size() > 4 && x.get(4).matches("\\d+ balles")) continue;
+            boolean change = false;
+            if (cles.contains(cle)) change = poser(x, 6, "VU ", qui);
+            if (cles.contains("COQ~" + cle)) change |= poser(x, 8, "COQ ", heure + " " + qui);
+            if (change) l[i] = String.join(" | ", x);
         }
         return String.join("\n", l);
+    }
+
+    private static boolean poser(List<String> x, int n, String mot, String valeur) {
+        if (x.size() > n && x.get(n).startsWith(mot)) return false;
+        while (x.size() <= n) x.add("-");
+        x.set(n, mot + valeur);
+        return true;
     }
 
     /** Camions du site, pas encore chargés ni vus, d'après le message épinglé. Null si la liste est illisible. */
@@ -81,7 +94,9 @@ final class Etat {
         JSONObject m = epingle(c, chat);
         if (m == null) return null;
         String texte = m.optString("text");
-        Set<String> connus = new HashSet<>(p.getStringSet("vus", new HashSet<>()));
+        boolean meca = meca(c);
+        Set<String> connus = new HashSet<>();
+        for (String v : p.getStringSet("vus", new HashSet<>())) if (v.startsWith("COQ~") == meca) connus.add(meca ? v.substring(4) : v);
         try {
             JSONArray a = new JSONArray(p.getString("acquis", ""));
             for (int i = 0; i < a.length(); i++) connus.add(a.getString(i));
@@ -90,14 +105,15 @@ final class Etat {
         String[] lignes = texte.split("\\r?\\n");
         for (int i = 1; i < lignes.length; i++) {
             String[] x = lignes[i].split(" \\| ");
-            if (x.length < 4 || !x[0].equals(p.getString("site", ""))) continue;
-            if (x.length > 4 && x[4].matches("\\d+ balles") || x.length > 6 && x[6].startsWith("VU ")) continue;
+            if (x.length < 4 || !meca && !x[0].equals(p.getString("site", ""))) continue;
+            if (x.length > 4 && x[4].matches("\\d+ balles") || !meca && x.length > 6 && x[6].startsWith("VU ")) continue;
+            if (meca && (!x[2].equals("Verre") || x.length > 8 && x[8].startsWith("COQ "))) continue;
             // Le verre ne sonne que chez les agents désignés côté exploitation
-            if (x[2].equals("Verre") && !p.getBoolean("verre", true)) continue;
+            if (!meca && x[2].equals("Verre") && !p.getBoolean("verre", true)) continue;
             String cle = x[0] + "|" + x[1] + "|" + x[2] + "|" + x[3];
             if (connus.contains(cle)) continue;
             String prevu = x.length > 5 && x[5].matches("\\d+ .*") ? " - " + x[5].replaceAll("\\D", "") + " balles" : "";
-            r.add(new Camion(cle, x[1], x[2] + prevu));
+            r.add(meca ? new Camion("COQ~" + cle, x[1], "Verre - " + x[0]) : new Camion(cle, x[1], x[2] + prevu));
         }
         return r;
     }

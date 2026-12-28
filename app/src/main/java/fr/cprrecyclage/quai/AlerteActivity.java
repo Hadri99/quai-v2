@@ -66,7 +66,7 @@ public class AlerteActivity extends Activity {
         List<Etat.Camion> l = VeilleService.enCours;
         if (l.isEmpty()) { finishAndRemoveTask(); return; }
         Etat.Camion c = l.get(l.size() - 1);
-        titre.setText(l.size() > 1 ? l.size() + " NOUVEAUX CAMIONS" : "NOUVEAU CAMION");
+        titre.setText(Etat.meca(this) ? "INSTALLATION COQUILLES" : l.size() > 1 ? l.size() + " NOUVEAUX CAMIONS" : "NOUVEAU CAMION");
         immat.setText(c.immat); detail.setText(c.detail);
     }
 

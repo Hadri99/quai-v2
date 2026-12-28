@@ -1,7 +1,7 @@
 #!/bin/bash
 # Fabrique sortie/quai.apk et sortie/quai-essai.apk avec les outils du SDK Android, sans aucune bibliothèque
 set -euo pipefail
-VERSION=5; NOM=1.4; S=app/src/main
+VERSION=6; NOM=1.5; S=app/src/main
 PF=$(ls -d $ANDROID_HOME/platforms/android-3[4-9] | sort -V | head -1)/android.jar; BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | grep -v rc | tail -1)
 echo "Plateforme $PF, outils $BT"; rm -rf sortie; mkdir -p sortie
 MDP=${CLE_MOT_DE_PASSE:-essai-seulement}

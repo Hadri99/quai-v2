@@ -138,7 +138,7 @@ public class VeilleService extends Service {
         Etat.Camion c = l.get(l.size() - 1);
         PendingIntent ecran = PendingIntent.getActivity(this, 1, new Intent(this, AlerteActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "alerte").setSmallIcon(R.drawable.ic_notif).setColor(0xffffd24a).setCategory(Notification.CATEGORY_ALARM)
-                .setVisibility(Notification.VISIBILITY_PUBLIC).setContentTitle((l.size() > 1 ? l.size() + " NOUVEAUX CAMIONS : " : "NOUVEAU CAMION : ") + c.immat)
+                .setVisibility(Notification.VISIBILITY_PUBLIC).setContentTitle((Etat.meca(this) ? "INSTALLATION COQUILLES : " : l.size() > 1 ? l.size() + " NOUVEAUX CAMIONS : " : "NOUVEAU CAMION : ") + c.immat)
                 .setContentText(c.detail).setOngoing(true).setFullScreenIntent(ecran, true).setContentIntent(ecran)
                 .addAction(new Notification.Action.Builder(null, "VU", service(VU, 2)).build()).build();
         sonnerie.demarrer(this);

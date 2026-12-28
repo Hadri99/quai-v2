@@ -25,7 +25,7 @@ printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE |
 dire "nouveau camion : $(reveil), ecran : $(haut), son : $(vibre)"
 adb exec-out screencap -p > $R/2-alerte.png; cp $R/audio.txt $R/audio-alerte.txt; cp $R/vibreur.txt $R/vibreur-alerte.txt; sleep 12; dire "12 s plus tard : son $(vibre), ecran $(haut)"
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="VU"[^>]*bounds="\[[0-9,]+\]\[[0-9,]+\]"' | grep -oE '[0-9]+' | tail -4 | tr '\n' ' '); set -- $B
-adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 6; dire "liste partagee apres VU : $(tail -1 liste.txt)";  dire "apres VU : son $(vibre), ecran $(haut), verrouille : $(adb shell dumpsys window | grep -m1 -oE "mDreamingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+")"; adb exec-out screencap -p > $R/3-apres-vu.png
+B="$((($1+$3)/2)) $((($2+$4)/2))"; adb shell input tap $B; sleep 6; dire "liste partagee apres VU : $(tail -1 liste.txt)";  dire "apres VU : son $(vibre), ecran $(haut), verrouille : $(adb shell dumpsys window | grep -m1 -oE "mDreamingLockscreen=[a-z]+|isKeyguardShowing=[a-z]+")"; adb exec-out screencap -p > $R/3-apres-vu.png
 adb shell input keyevent HOME; sleep 1; adb shell input keyevent SLEEP; sleep 26; dire "20 s apres VU : $(reveil) (ne doit pas resonner)"
 printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05' > liste.txt; sleep 16; dire "2e camion : $(reveil), ecran $(haut), son $(vibre)"
 printf 'CAMIONS À CHARGER\nBRAILLE | EF-456-GH | Plastique | 24/12 12:05 | - | - | VU ALI' > liste.txt; sleep 14; dire "VU par un collegue : son $(vibre), ecran $(haut)"
@@ -34,6 +34,11 @@ printf 'CAMIONS À CHARGER\n(aucun)' > liste.txt; sleep 14; dire "camion retire 
 adb shell am force-stop $P; sed "s#</map>#<long name=\"fin\" value=\"$(( ($(adb shell date +%s | tr -d '\r')+60)*1000 ))\" /></map>#" quai.xml > fin.xml; adb push fin.xml /data/local/tmp/quai.xml >/dev/null; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 8; dire "avant la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"
 sleep 60; dire "apres la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"; printf 'CAMIONS À CHARGER\nBRAILLE | GH-789-IJ | Carton | 24/12 20:30' > liste.txt; sleep 16; dire "camion apres la fin : $(reveil) (doit rester en veille)"
+# Mécanicien : verre d'un autre site, seul le verre le réveille, son VU est noté à part
+adb shell am force-stop $P; printf 'CAMIONS À CHARGER\nBRAILLE | AA-111-AA | Carton | 28/12 10:00' > liste.txt; sed 's#<string name="site">BRAILLE#<string name="site">LUSSAC#;s#</map>#<boolean name="meca" value="true" /></map>#' quai.xml > meca.xml; adb push meca.xml /data/local/tmp/quai.xml >/dev/null; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14; dire "mecanicien, carton : $(reveil) (doit rester en veille)"
+printf 'CAMIONS À CHARGER\nBRAILLE | VR-222-RR | Verre | 28/12 10:05' > liste.txt; sleep 16; dire "mecanicien, verre : $(reveil), ecran $(haut), son $(vibre)"; adb exec-out screencap -p > $R/5-coquilles.png
+adb shell input tap $B; sleep 6; dire "liste apres VU : $(tail -1 liste.txt), son $(vibre)"
 adb shell input keyevent WAKEUP; adb shell locksettings clear --old 1234 >/dev/null; adb shell wm dismiss-keyguard; adb shell input keyevent HOME; sleep 2; adb shell input swipe 240 800 240 200 200; sleep 3; adb exec-out screencap -p > $R/4-applis.png
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > $R/erreurs.txt; dire "plantages : $(grep -c FATAL $R/erreurs.txt)"
 kill $T; exit 0
