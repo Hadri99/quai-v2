@@ -102,8 +102,14 @@ const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=
 const pluriel=n=>n+(n>1?' photos':' photo');
 function montrer(id){for(const e of['connexion','sites','heures','nettoyage','contacts','verre','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail')fermerCamera()}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
-const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
-async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
+// Aucune attente sans limite : au-delà, on abandonne et on le dit
+const limite=(p,ms)=>{let m;return Promise.race([p,new Promise((_,ko)=>{m=setTimeout(()=>ko(Error('délai')),ms)})]).finally(()=>clearTimeout(m))};
+// Android peut fermer la base quand le téléphone dort : elle est alors rouverte et l'opération refaite une fois
+function reserve(fichier){let base=null;
+ const ouvrir=()=>base||(base=new Promise((ok,ko)=>{const r=indexedDB.open(fichier,1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>{r.result.onclose=()=>{base=null};ok(r.result)};r.onerror=()=>ko(r.error)}));
+ const faire=async(mode,f)=>{const b=await ouvrir();return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ko(t.error||Error('mémoire'))})};
+ return async(mode,f)=>{try{return await limite(faire(mode,f),8000)}catch(e){if(e&&e.name==='QuotaExceededError')throw e;const v=base;base=null;if(v)v.then(b=>b.close()).catch(()=>{});return limite(faire(mode,f),8000)}}}
+const db=reserve('photos');
 function dire(t,c=''){$('message').textContent=t;$('message').className='info '+c}
 async function compteur(){const n=await db('readonly',s=>s.count());dejaLa=n;$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
 // --- Site et camions
@@ -238,8 +244,7 @@ $('benne').onclick=async()=>{const b=$('benne');if(benneEnCours||b.disabled||!no
  if(ok){benneFin=Date.now()+60000;if(navigator.vibrate)navigator.vibrate(80);afficherBenne();setTimeout(afficherBenne,60500)}else{b.disabled=false;b.className='orange';b.textContent='NON ENVOYÉ : RÉESSAYER'}};
 // --- Nettoyage : 3 zones à photographier dans la journée. La photo part aussitôt ; sans réseau elle est gardée et repart seule.
 let zone=null,etatN={},envoiN=false;try{etatN=JSON.parse(lire('nettoyage'))||{}}catch{}
-const baseN=new Promise((ok,ko)=>{const r=indexedDB.open('nettoyage',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});baseN.catch(()=>{});
-async function dbN(mode,f){const b=await baseN;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
+const dbN=reserve('nettoyage');
 const garderN=e=>{etatN=e;ecrire('nettoyage',JSON.stringify(e))};
 $('nettoyer').innerHTML='<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M42 5 27 23M20 19l12 10-3 5c-3 4-4 7-3 10L5 32c6-1 9-4 11-8zM12 34l4-4M19 38l4-5"/></svg>';
 $('contacter').innerHTML=COMBINE;$('contacter').onclick=()=>{$('kListe').replaceChildren(...(equipe.contacts||[]).map(([n,t])=>boutonAppel(n,t)));montrer('contacts');garderAllume();alertes()};$('kRetour').onclick=()=>ouvrirCamions();
@@ -267,19 +272,20 @@ function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles
  const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Balles chargées ?';o.className=alerte&&!n?'ko':''}
 function ouvrirPave(alerte){neuf=true;$('travail').classList.add('saisie');$('vue').hidden=$('noter').hidden=true;$('pave').hidden=false;$('photo').setAttribute('aria-label','Retour à la caméra');afficherBalles(alerte)}
 function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('noter').hidden=!camion||sansBalles(camion.matiere);$('pave').hidden=true;$('photo').setAttribute('aria-label','Prise de photo');afficherBalles()}
-function chiffre(c){if(!camion||envoiEnCours)return;const k=cleCamion(camion),v=String(suiviDe(k).balles||'');let n=c===''?v.slice(0,-1):neuf?c:v+c;if(n.length>3)return;neuf=false;
+function chiffre(c){if(!camion)return;if(envoiEnCours&&clesEnvoi.has(cleCamion(camion)))return dire('Envoi en cours, une seconde');const k=cleCamion(camion),v=String(suiviDe(k).balles||'');let n=c===''?v.slice(0,-1):neuf?c:v+c;if(n.length>3)return;neuf=false;
  noterSuivi(k,{balles:+n,aEnvoyer:+n>0});if(navigator.vibrate)navigator.vibrate(30);afficherBalles();compteur()}
 $('pave').append(document.createElement('output'));$('pave').firstChild.setAttribute('aria-live','polite');
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.id='effacer';b.onclick=()=>chiffre(c);$('pave').append(b)}
 $('noter').onclick=()=>ouvrirPave();
-$('retour').onclick=()=>{if(!envoiEnCours)zone?ouvrirNettoyage():ouvrirCamions()};
+$('retour').onclick=()=>zone?ouvrirNettoyage():ouvrirCamions();
 // Une seule ouverture à la fois : une ouverture dépassée est refermée aussitôt, sinon la caméra reste occupée.
 let essaiCam=0,ouvreCam=false,enregistre=0;const mesures={};
 const camPrete=()=>{const t=flux&&flux.getVideoTracks()[0];return!!t&&t.readyState==='live'&&!t.muted&&$('video').videoWidth>0};
 function fermerCamera(){essaiCam++;ouvreCam=false;if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$('video').srcObject=null}
 async function camera(){fermerCamera();const n=essaiCam,debut=performance.now();ouvreCam=true;lampe=false;dire('Caméra…');let err;
  for(let k=0;k<4;k++){
-  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});
+  try{const q=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});let f;
+   try{f=await limite(q,15000)}catch(e){q.then(x=>x.getTracks().forEach(t=>t.stop())).catch(()=>{});throw e}
    if(n!==essaiCam||$('travail').hidden){f.getTracks().forEach(t=>t.stop());return}
    flux=f;const v=$('video'),t=f.getVideoTracks()[0];v.srcObject=f;v.play().catch(()=>{});$('lumiere').hidden=!(t.getCapabilities&&t.getCapabilities().torch);
    t.onended=()=>{if(flux===f&&!$('travail').hidden&&!document.hidden)camera()};
@@ -300,44 +306,47 @@ function ouvrirAtelier(){try{atelier=new Worker('photo.js');atelier.onmessage=e=
  atelier.onerror=()=>{atelierPret=false;for(const t of travaux.values())t.ko();travaux.clear()}}catch{}}
 if('OffscreenCanvas'in window&&'createImageBitmap'in window)ouvrirAtelier();
 let numero=0;
-async function compresser(v,texte){const w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035);
- if(atelierPret){const image=await createImageBitmap(v),n=++numero;
-  return new Promise((ok,ko)=>{const m=setTimeout(()=>{travaux.delete(n);atelierPret=false;ko()},15000);travaux.set(n,{ok:x=>{clearTimeout(m);ok(x)},ko:()=>{clearTimeout(m);atelierPret=false;ko()}});atelier.postMessage({n,image,b,texte},[image])})}
- const c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d',{alpha:false});g.drawImage(v,0,0);
- g.fillStyle='#000';g.fillRect(0,h,w,b);g.fillStyle='#fff';g.font=`bold ${Math.round(b*.6)}px sans-serif`;g.textBaseline='middle';g.fillText(texte,b*.4,h+b/2,w-b*.8);
- const u=c.toDataURL('image/jpeg',.88);c.width=c.height=0;const x=atob(u.slice(u.indexOf(',')+1)),o=new Uint8Array(x.length);for(let k=0;k<x.length;k++)o[k]=x.charCodeAt(k);return new Blob([o],{type:'image/jpeg'})}
+async function compresser(v,texte){const w=v.videoWidth,h=v.videoHeight,b=Math.round(Math.max(w,h)*.035),c=document.createElement('canvas');c.width=w;c.height=h+b;const g=c.getContext('2d',{alpha:false});g.drawImage(v,0,0);
+ try{if(atelierPret)try{return await limite((async()=>{const image=await createImageBitmap(c,0,0,w,h),n=++numero;return new Promise((ok,ko)=>{travaux.set(n,{ok,ko});atelier.postMessage({n,image,b,texte},[image])})})(),6000)}
+  catch{atelierPret=false;travaux.clear();try{atelier.terminate()}catch{}}
+  g.fillStyle='#000';g.fillRect(0,h,w,b);g.fillStyle='#fff';g.font=`bold ${Math.round(b*.6)}px sans-serif`;g.textBaseline='middle';g.fillText(texte,b*.4,h+b/2,w-b*.8);
+  const u=c.toDataURL('image/jpeg',.88),x=atob(u.slice(u.indexOf(',')+1)),o=new Uint8Array(x.length);for(let k=0;k<x.length;k++)o[k]=x.charCodeAt(k);return new Blob([o],{type:'image/jpeg'})
+ }finally{c.width=c.height=0}}
 // L'image est prise à l'instant de l'appui, et confirmée aussitôt ; l'enregistrement se termine derrière
 let dejaLa=0;
 $('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$('video');
  if(!camPrete()){if(!ouvreCam)camera();else dire('Caméra en cours d’ouverture…');return}
  if(enregistre>=4)return dire('Enregistrement… une seconde');
  enregistre++;const debut=performance.now(),cam=camion,z=zone,lieu=site,d=new Date(),p=(x,l=2)=>String(x).padStart(l,'0');
+ let compte=true;const fini=()=>{if(compte){compte=false;enregistre--}};
  try{const q=compresser(v,[d.toLocaleString('fr-FR'),lieu,...(z?['NETTOYAGE',z[1],nom]:cam?[cam.immat,cam.matiere]:[])].join('   '));
   $('eclair').className='on';setTimeout(()=>$('eclair').className='',80);if(navigator.vibrate)navigator.vibrate(80);
   const m=$('mini');m.width=168;m.height=Math.round(168*v.videoHeight/v.videoWidth);m.getContext('2d').drawImage(v,0,0,m.width,m.height);m.hidden=false;
   if(z)dire('Photo prise');else if(!envoiEnCours)dire(pluriel(dejaLa+enregistre)+' à envoyer');mesurer('appui',debut);
   const blob=await q;if(!blob||!blob.size)throw 0;
   const id=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(),3)}${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').slice(0,5)}`;
-  if(z){const r=releve('',0,'',d);await dbN('readwrite',s=>s.add({id,blob,site:lieu,zone:z[0],jour:r.date,heure:r.heure,nom}));enregistre--;mesurer('photo',debut);if(zone===z&&!$('travail').hidden)ouvrirNettoyage();viderNettoyage();return}
-  await db('readwrite',s=>s.add({id,blob,site:lieu,cle:cam?cleCamion(cam):'',immat:cam?cam.immat:'',matiere:cam?cam.matiere:''}));
-  enregistre--;const n=await compteur();if(!envoiEnCours)dire(pluriel(n+enregistre)+' à envoyer');mesurer('photo',debut)
- }catch{enregistre--;dire('Photo NON enregistrée, recommencez','ko')}};
+  if(z){const r=releve('',0,'',d);await dbN('readwrite',s=>s.put({id,blob,site:lieu,zone:z[0],jour:r.date,heure:r.heure,nom}));fini();mesurer('photo',debut);if(zone===z&&!$('travail').hidden)ouvrirNettoyage();viderNettoyage();return}
+  await db('readwrite',s=>s.put({id,blob,site:lieu,cle:cam?cleCamion(cam):'',immat:cam?cam.immat:'',matiere:cam?cam.matiere:''}));
+  fini();const n=await compteur().catch(()=>dejaLa+1);if(!envoiEnCours)dire(pluriel(n+enregistre)+' à envoyer');mesurer('photo',debut)
+ }catch(e){if(!compte)return;fini();if(navigator.vibrate)navigator.vibrate([300,150,300]);dire(e&&e.name==='QuotaExceededError'?'Mémoire du téléphone pleine : photo NON enregistrée':'Photo NON enregistrée, recommencez','ko')}};
 // Références des photos envoyées, pour les revoir côté exploitation. Sans réseau, elles repartent plus tard.
 const albumAttente=()=>{try{return JSON.parse(lire('album_attente')||'[]')}catch{return[]}};let albumEnCours=false;
 async function viderAlbum(){const a=albumAttente();if(albumEnCours||!a.length||!jeton)return;albumEnCours=true;
  try{const r=await lireListe();if(r.liste){await noterAlbum(a,r.liste);const f=new Set(a.map(x=>JSON.stringify(x)));ecrire('album_attente',JSON.stringify(albumAttente().filter(x=>!f.has(JSON.stringify(x)))))}}catch{}finally{albumEnCours=false}}
 setInterval(viderAlbum,30000);addEventListener('online',viderAlbum);
 // --- Envoi : lots de 10 par camion, en fichiers pour garder la qualité
-$('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<100;x++)await attendre(100);if(envoiEnCours||enregistre)return;
+let clesEnvoi=new Set();
+$('envoyer').onclick=async()=>{if(envoiEnCours)return;if(enregistre)dire('Enregistrement des photos…');for(let x=0;enregistre>0&&x<300;x++)await attendre(100);if(envoiEnCours)return;if(enregistre>0)return dire('Enregistrement en cours, touchez ENVOYER à nouveau','ko');
  if(camion){const k=cleCamion(camion),s=suiviDe(k),n=(await enAttente())[k]||0;
   if(n&&!s.balles&&!sansK(k))return ouvrirPave(true);
   if(s.aEnvoyer&&!n&&!s.photos){fermerPave();return dire('Prenez au moins une photo','ko')}}
- if(envoiEnCours)return;fermerPave();envoiEnCours=true;let oubli=0;$('envoyer').disabled=true;$('retour').disabled=true;let erreur='',cle=false;
+ if(envoiEnCours)return;fermerPave();envoiEnCours=true;let oubli=0;$('envoyer').disabled=true;let erreur='',cle=false,texte='Envoi…',depuis=Date.now();const depart=camion,
+  avance=setInterval(()=>{const t=texte+' '+Math.round((Date.now()-depuis)/1000)+' s';if(!$('camions').hidden)$('etat').textContent=t;else if(!zone&&!enregistre)dire(t)},1000);
  try{const t=await db('readonly',s=>s.getAll()),groupes=new Map();
   for(const x of t){const k=x.cle||'';if(k&&!sansK(k)&&!suiviDe(k).balles&&liste.some(c=>cleCamion(c)===k)){oubli++;continue}if(!groupes.has(k))groupes.set(k,[]);groupes.get(k).push(x)}
-  let i=0;
+  let i=0;clesEnvoi=new Set(groupes.keys());
   for(const[k,g]of groupes){const x0=g[0],bl=k&&suiviDe(k).balles,prevu=(liste.find(c=>cleCamion(c)===k)||{}).prevu,legende=[x0.site,x0.immat||'Sans camion',x0.matiere,bl&&bl+' balles'+(prevu&&prevu!==bl?` (prévu ${prevu})`:'')].filter(Boolean).join(' - ');
-   for(let o=0;o<g.length&&!erreur&&!cle;o+=10){const lot=g.slice(o,o+10),nom=x=>`${x.immat||'photo'}_${x.id}.jpg`;i+=lot.length;dire(`Envoi ${i} / ${t.length-oubli}…`);let r;
+   for(let o=0;o<g.length&&!erreur&&!cle;o+=10){const lot=g.slice(o,o+10),nom=x=>`${x.immat||'photo'}_${x.id}.jpg`;i+=lot.length;texte=`Envoi ${i} / ${t.length-oubli}…`;depuis=Date.now();dire(texte);let r;
     if(lot.length===1)r=await tgPhotos('sendDocument',{caption:legende,document:[lot[0].blob,nom(lot[0])]},equipe.photos);
     else{const f={media:JSON.stringify(lot.map((x,n)=>({type:'document',media:'attach://p'+n,...(n===lot.length-1?{caption:legende}:{})})))};lot.forEach((x,n)=>f['p'+n]=[x.blob,nom(x)]);r=await tgPhotos('sendMediaGroup',f,equipe.photos)}
     if(!r.ok){if(r.error_code===401||r.error_code===404)cle=true;else erreur=r.error_code?'Refus de Telegram : vérifiez le groupe':r.description;break}
@@ -347,20 +356,21 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;for(let x=0;enregistre&&x<
   // La légende des photos donne déjà le nombre ; un message séparé ne part que s'il est corrigé ensuite.
   // Photos parties : le nombre de balles est inscrit dans la liste, la ligne passe au vert partout
   if(!erreur&&!cle)for(const[k,s]of Object.entries(suivi)){if(!s.aEnvoyer||!s.balles&&!sansK(k)||!s.photos)continue;
-   dire('Mise à jour de la liste…');liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles,fait:true,par:nom||c.par}:c));ecrire('liste',JSON.stringify(liste));
+   texte='Mise à jour de la liste…';depuis=Date.now();dire(texte);liste=await modifierListe(l=>l.map(c=>cleCamion(c)===k?{...c,balles:s.balles,fait:true,par:nom||c.par}:c));ecrire('liste',JSON.stringify(liste));
    if(suiviDe(k).balles===s.balles)noterSuivi(k,{aEnvoyer:false});
    const c=liste.find(c=>cleCamion(c)===k);if(c&&s.legende!==s.balles)await tgPhotos('sendMessage',{text:`CORRECTION - ${c.site}\n${c.immat}\n${c.matiere} - ${s.balles} balles`},equipe.photos).catch(()=>{})}
- }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Pas de réseau':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
- envoiEnCours=false;$('retour').disabled=false;viderAlbum();const n=await compteur();
+ }catch(e){if(e.message==='cle')cle=true;else erreur=e instanceof TypeError||e.name==='AbortError'?'Réseau trop faible ou coupé':e.message==='groupe'?'Groupe Telegram inaccessible':e.message||'Erreur'}
+ clearInterval(avance);clesEnvoi=new Set();envoiEnCours=false;viderAlbum();const n=await compteur().catch(()=>0);
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
  else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Liste pas encore à jour, réessayez'}`,'ko');
- else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else{dire('Tout est envoyé','ok');if(navigator.vibrate)navigator.vibrate(80);
+ else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else{dire(n?`Envoyé. ${pluriel(n)} à envoyer`:'Tout est envoyé','ok');if(navigator.vibrate)navigator.vibrate(80);
   // Retour automatique à la liste, sauf si l'agent a déjà repris une photo ou une saisie
-  const c=camion;setTimeout(()=>{if(!$('travail').hidden&&camion===c&&!zone&&!envoiEnCours&&!enregistre&&!dejaLa&&$('pave').hidden)ouvrirCamions()},1200)}};
+  const c=depart;setTimeout(()=>{if(!$('travail').hidden&&camion===c&&!zone&&!envoiEnCours&&!enregistre&&!dejaLa&&$('pave').hidden)ouvrirCamions()},1200)}
+ if(!$('camions').hidden){if(erreur)etat(erreur+', réessayez','ko');else actualiser()}};
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return fermerCamera();garderAllume();if(!$('travail').hidden)camera();actualiser()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>location.reload();$('version').textContent=VERSION;
+surveillerVersion(()=>$('maj').hidden=false);$('maj').onclick=()=>{if(!envoiEnCours&&!enregistre)location.reload()};$('version').textContent=VERSION;
 // Prénom, site, puis directement la page des camions. Tout est mémorisé : un téléphone par agent.
 let enginAttendu='',siteAttendu='';
 function demarrer(){const h=new URLSearchParams(location.hash.slice(1));if(h.get('engin')){enginAttendu=h.get('engin');siteAttendu=h.get('site')||'';history.replaceState(null,'',location.pathname)}

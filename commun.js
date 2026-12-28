@@ -4,7 +4,9 @@ const lire=k=>{try{return localStorage.getItem(k)||''}catch{return''}}, ecrire=(
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));
 let jeton=lire('jeton'), chat=lire('chat');
 // Appel Telegram ; gère l'attente imposée et le changement d'identifiant du groupe
-async function tg(methode,champs={},{cle=jeton,delai=240000}={}){
+async function tg(methode,champs={},{cle=jeton,delai=0}={}){
+ // Délai selon le poids : 30 s pour une demande, davantage pour des photos (réseau d'au moins 50 ko/s)
+ if(!delai)delai=Math.min(300000,30000+Object.values(champs).reduce((n,v)=>n+(Array.isArray(v)&&v[0].size||0),0)/50);
  for(let essai=0;essai<4;essai++){
   const f=Object.values(champs).some(Array.isArray)?new FormData():new URLSearchParams();for(const[k,v]of Object.entries(champs))Array.isArray(v)?f.append(k,...v):f.append(k,v);
   if(!('chat_id'in champs)&&methode!=='getUpdates')f.append('chat_id',chat);
@@ -176,7 +178,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v52';
+const VERSION='v53';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
