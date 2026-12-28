@@ -19,6 +19,7 @@
 #connexion h1{font-size:28px;text-align:center;margin:0}#cNoms{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(92px,auto);gap:12px;align-content:start;padding:3px}#cNoms button{font-size:24px;padding:8px;overflow-wrap:anywhere}
 #cSaisie{min-height:72px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:48px;font-weight:800;letter-spacing:14px}#cPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#cPave button{background:#3a444f;font-size:38px;min-height:0}#cPave .eff{grid-column:2/4;font-size:20px}#cSaisie.long{font-size:30px;letter-spacing:2px}#cRetour,#autreNom,#autreNumero{min-height:76px;font-size:22px}#sites button{min-height:min(200px,26vh)}#sites #autreNom,#sites #autreNumero{min-height:60px;font-size:18px}
 #bas{display:flex;gap:12px}#bas>button{flex:1;min-width:0;min-height:84px;padding:6px 8px;font-size:21px;line-height:1.15}
+#veCharge{margin-top:auto;min-height:min(240px,40vh);font-size:44px}#veTexte{font-size:20px;font-weight:700}
 #kListe{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}#kListe .appel{min-height:112px}#contacter .tel{width:44px;height:44px;display:block;margin:auto}#contacts .haut button{padding:0 14px;font-size:17px}
 #nettoyage .haut h1{font-size:clamp(20px,7.2vw,30px)}#nettoyage .haut button{padding:0 14px;font-size:17px}#nZones{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:12px}#nZones button{display:flex;align-items:center;gap:16px;padding:8px 16px;font-size:26px;text-align:left}.case{flex:none;width:58px;height:58px;border:5px solid #fff;border-radius:12px;display:grid;place-items:center;font-size:44px;line-height:1}#nZones small{display:block;color:#fff;font-size:17px}
 .zone #envoyer{display:none}.zone #photo{grid-column:1/-1}@media(orientation:landscape){.zone #photo{grid-row:1/-1}#nZones{grid-auto-flow:column;grid-auto-columns:1fr}}
@@ -67,6 +68,9 @@ video{width:100%;height:100%;object-fit:contain}
 <section id="contacts" class="ecran" hidden>
  <div class="haut"><h1>CONTACT</h1><button class="gris" id="kRetour">CAMIONS</button></div><div id="kListe"></div>
 </section>
+<section id="verre" class="ecran" hidden>
+ <div class="haut"><div><h1 id="veImmat"></h1><span id="veTexte"></span></div><button class="gris" id="veRetour">CAMIONS</button></div><p id="veCoq" class="info" role="status"></p><p id="veInfo" class="info ko" role="alert" hidden></p><button class="vert" id="veCharge">CHARGÉ</button>
+</section>
 <section id="nettoyage" class="ecran" hidden>
  <div class="haut"><h1>NETTOYAGE</h1><button class="gris" id="nRetour">CAMIONS</button></div><p id="nInfo" class="info" role="status"></p><div id="nZones"></div>
 </section>
@@ -85,7 +89,7 @@ try{suivi=JSON.parse(lire('suivi')||'{}')}catch{}
 // Par camion : balles notées, photos déjà parties, et si le nombre reste à transmettre
 const suiviDe=k=>suivi[k]||{balles:0,photos:0,aEnvoyer:false}, noterSuivi=(k,v)=>{suivi[k]={...suiviDe(k),...v};ecrire('suivi',JSON.stringify(suivi))};
 const pluriel=n=>n+(n>1?' photos':' photo');
-function montrer(id){for(const e of['connexion','sites','heures','nettoyage','contacts','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail')fermerCamera()}
+function montrer(id){for(const e of['connexion','sites','heures','nettoyage','contacts','verre','camions','travail'])$(e).hidden=e!==id;if(id!=='heures')arreterScan();if(id==='sites'||id==='connexion'||!id){$('nouveau').hidden=true;$('flash').className='';sonne=false}if(id!=='travail')fermerCamera()}
 // --- Photos en attente, gardées sur le téléphone jusqu'à confirmation de Telegram
 const base=new Promise((ok,ko)=>{const r=indexedDB.open('photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('attente',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 async function db(mode,f){const b=await base;return new Promise((ok,ko)=>{const t=b.transaction('attente',mode),r=f(t.objectStore('attente'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>ko(t.error)})}
@@ -143,11 +147,21 @@ setInterval(verifierFin,20000);document.addEventListener('visibilitychange',()=>
 // Tous les agents arrivent sur les camions et reçoivent les alertes. Un téléphone sans la clé du bot n'a que les heures et le gasoil.
 let role='cariste';function fixerRole(){role=jeton&&chat?'cariste':'pelle';ecrire('role',role)}
 $('autreSite').onclick=quitter;
-// Le verre n'est montré, et ne sonne, que chez les agents désignés dans « Équipe et codes »
-const voit=c=>c.matiere!=='Verre'||!exigee()||(equipe.verres||[]).includes(nom), sansK=k=>sansBalles(k.split('|')[2]);
-function dessiner(attente={}){const l=liste.filter(c=>c.site===site&&voit(c)).sort((a,b)=>charge(a)-charge(b));
- $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=charge(c)?'vert':'bleu';i.textContent=c.immat;m.textContent=c.matiere+(charge(c)?(c.balles?` · ${c.balles} balles`:'')+' · ENVOYÉ':(c.prevu?` · ${c.prevu} balles`:'')+(c.vu?c.vu==='OUI'?' · VU':` · VU par ${c.vu}`:''));b.append(i,m);
-  if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>ouvrirCamera(c);return b}));return l}
+// Verre : montré aux seuls agents désignés. Le mécanicien (« Coquilles ») ne reçoit que ces camions, quel que soit son site, pour poser les coquilles.
+const estMeca=()=>exigee()&&!!nom&&(equipe.mecas||[]).includes(nom)&&!(equipe.verres||[]).includes(nom);
+const voit=c=>estMeca()?c.matiere==='Verre':c.matiere!=='Verre'||!exigee()||(equipe.verres||[]).includes(nom), sansK=k=>sansBalles(k.split('|')[2]);
+const maListe=()=>liste.filter(c=>(estMeca()||c.site===site)&&voit(c)), traite=c=>charge(c)||!!(estMeca()?c.coq:c.vu);
+const coqTexte=c=>c.coq?`coquilles : vu par ${c.coq.replace(/^(\S+) (.*)$/,'$2 à $1')}`:'coquilles en attente';
+function detail(c){if(estMeca())return`Verre · ${c.site} · `+(charge(c)?'CHARGÉ':c.coq?'VU':'COQUILLES À INSTALLER');
+ return c.matiere+(charge(c)?(c.balles?` · ${c.balles} balles`:'')+(c.matiere==='Verre'?' · CHARGÉ':' · ENVOYÉ'):(c.prevu?` · ${c.prevu} balles`:'')+(c.vu?c.vu==='OUI'?' · VU':` · VU par ${c.vu}`:'')+(c.matiere==='Verre'?' · '+coqTexte(c):''))}
+function dessiner(attente={}){const fini=c=>estMeca()?traite(c):charge(c),l=maListe().sort((a,b)=>fini(a)-fini(b));
+ $('liste').replaceChildren(...l.map(c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=fini(c)?'vert':'bleu';i.textContent=c.immat;m.textContent=detail(c);b.append(i,m);
+  if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>estMeca()?traite(c)||acquitter([cleCamion(c)]):c.matiere==='Verre'?ouvrirVerre(c):ouvrirCamera(c);return b}));if(!$('verre').hidden)dessinerV();return l}
+// Verre : pas de photo, un seul bouton CHARGÉ
+let verreK='',verreOccupe=false;
+function ouvrirVerre(c){verreK=cleCamion(c);acquitter([verreK]);$('veInfo').hidden=true;montrer('verre');garderAllume();dessinerV();alertes()}
+function dessinerV(){const c=liste.find(x=>cleCamion(x)===verreK),b=$('veCharge');if(!c){$('veCoq').textContent='Camion retiré de la liste';$('veCoq').className='info ko';b.disabled=true;return}
+ $('veImmat').textContent=c.immat;$('veTexte').textContent='Verre · '+c.site;const t=coqTexte(c);$('veCoq').textContent=t[0].toUpperCase()+t.slice(1);$('veCoq').className='info '+(c.coq?'ok':'ko');b.disabled=verreOccupe||charge(c);b.textContent=charge(c)?'DÉJÀ CHARGÉ':verreOccupe?'ENVOI…':'CHARGÉ'}
 async function enAttente(){const n={};for(const x of await db('readonly',s=>s.getAll()))if(x.cle)n[x.cle]=(n[x.cle]||0)+1;return n}
 async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
 // Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
@@ -158,23 +172,30 @@ async function activerSon(){try{if(!son){son=new AudioContext();son.onstatechang
 for(const e of['pointerup','click','keydown'])addEventListener(e,activerSon);
 // Alerte tant que le cariste n'a pas appuyé sur VU (ou ouvert le camion). Conservée si l'app est fermée puis rouverte.
 let aVoir=[];
-const lireAcquis=()=>{try{return JSON.parse(lire('acquis_'+site)||'null')}catch{return null}};
-function acquitter(cles){const ici=liste.filter(c=>c.site===site).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire('acquis_'+site,JSON.stringify(ici.filter(k=>a.has(k))));
- const n=liste.filter(c=>cles.includes(cleCamion(c))&&!c.vu&&!charge(c)).map(cleCamion);if(n.length){ecrire('vu_attente',JSON.stringify([...new Set([...vuAttente(),...n])]));partagerVu()}alertes()}
+const cleAcquis=()=>'acquis_'+(estMeca()?'MECA':site), lireAcquis=()=>{try{return JSON.parse(lire(cleAcquis())||'null')}catch{return null}};
+function acquitter(cles){const ici=(estMeca()?maListe():liste.filter(c=>c.site===site)).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire(cleAcquis(),JSON.stringify(ici.filter(k=>a.has(k))));
+ const n=liste.filter(c=>cles.includes(cleCamion(c))&&!traite(c)).map(cleCamion);
+ if(n.length){if(estMeca()){const v=releve('',0).heure+' '+nom;ecrire('coq_attente',JSON.stringify([...coqAttente().filter(x=>!n.includes(x.k)),...n.map(k=>({k,v}))]))}else ecrire('vu_attente',JSON.stringify([...new Set([...vuAttente(),...n])]));partagerVu()}alertes()}
 // Un seul VU suffit pour le site : il est inscrit dans la liste partagée. Sans réseau, il est gardé et repart plus tard.
-const vuAttente=()=>{try{return JSON.parse(lire('vu_attente')||'[]')}catch{return[]}};let vuEnCours=false;
-async function partagerVu(){const k=vuAttente();if(vuEnCours||!k.length)return;vuEnCours=true;
- try{const l=await modifierListe(l=>l.map(c=>k.includes(cleCamion(c))&&!c.vu&&!charge(c)?{...c,vu:nom||'OUI'}:c));ecrire('vu_attente',JSON.stringify(vuAttente().filter(x=>!k.includes(x))));
-  if(!envoiEnCours){liste=l;ecrire('liste',JSON.stringify(l));if(!$('camions').hidden)dessiner(await enAttente())}}catch{}finally{vuEnCours=false}}
-function alertes(){ecrire('voit_verre',voit({matiere:'Verre'})?'1':'0');const l=liste.filter(c=>c.site===site&&voit(c));let a=lireAcquis();
- if(!a){a=l.filter(c=>c.matiere!=='Verre').map(cleCamion);ecrire('acquis_'+site,JSON.stringify(a))}aVoir=l.filter(c=>!charge(c)&&!c.vu&&!a.includes(cleCamion(c)));
- const visible=role==='cariste'&&aVoir.length>0&&!($('camions').hidden&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden&&$('contacts').hidden);$('nouveau').hidden=!visible;
+// Le VU du mécanicien est noté à part : il n'arrête pas l'alerte de celui qui charge.
+const enJson=k=>{try{return JSON.parse(lire(k)||'[]')}catch{return[]}},vuAttente=()=>enJson('vu_attente'),coqAttente=()=>enJson('coq_attente');let vuEnCours=false;
+async function partagerVu(){const k=vuAttente(),q=coqAttente();if(vuEnCours||!(k.length+q.length))return;vuEnCours=true;
+ try{const l=await modifierListe(l=>l.map(c=>{const z=cleCamion(c),y=q.find(x=>x.k===z);return{...c,...(k.includes(z)&&!c.vu&&!charge(c)?{vu:nom||'OUI'}:{}),...(y&&!c.coq?{coq:y.v}:{})}}));
+  ecrire('vu_attente',JSON.stringify(vuAttente().filter(x=>!k.includes(x))));ecrire('coq_attente',JSON.stringify(coqAttente().filter(x=>!q.some(y=>y.k===x.k))));
+  if(!envoiEnCours){liste=l;ecrire('liste',JSON.stringify(l));if(!$('camions').hidden||!$('verre').hidden)dessiner(await enAttente())}}catch{}finally{vuEnCours=false}}
+function alertes(){ecrire('voit_verre',voit({matiere:'Verre'})?'1':'0');ecrire('est_meca',estMeca()?'1':'0');ecrire('cle_acquis',cleAcquis());const l=maListe();let a=lireAcquis();
+ if(!a){a=l.filter(c=>c.matiere!=='Verre').map(cleCamion);ecrire(cleAcquis(),JSON.stringify(a))}aVoir=l.filter(c=>!traite(c)&&!a.includes(cleCamion(c)));
+ const visible=role==='cariste'&&aVoir.length>0&&!['camions','travail','heures','nettoyage','contacts','verre'].every(x=>$(x).hidden);$('nouveau').hidden=!visible;
  sonne=visible;$('flash').className=visible?'on':'';if(!visible)return;
- const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b');b.textContent=c.immat;
- $('nvTexte').replaceChildren(n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):c.matiere+(c.prevu?` · ${c.prevu} balles`:''));
+ const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b'),m=estMeca();b.textContent=c.immat;
+ $('nvTexte').replaceChildren(m?(n>1?`${n} INSTALLATIONS COQUILLES`:'INSTALLATION COQUILLES'):n>1?`${n} NOUVEAUX CAMIONS`:'NOUVEAU CAMION',b,n>1?'et '+aVoir.slice(0,-1).map(x=>x.immat).join(', '):m?'Verre · '+c.site:c.matiere+(c.prevu?` · ${c.prevu} balles`:''));
  boucle()}
-addEventListener('storage',e=>{if(e.key==='acquis_'+site)alertes()});
+addEventListener('storage',e=>{if(e.key===cleAcquis())alertes()});
 $('vu').onclick=()=>acquitter(aVoir.map(cleCamion));
+$('veRetour').onclick=()=>ouvrirCamions();
+$('veCharge').onclick=async()=>{const k=verreK,c0=liste.find(x=>cleCamion(x)===k);if(verreOccupe||!c0||!confirm(`${c0.immat} est chargé ?`))return;verreOccupe=true;$('veInfo').hidden=true;dessinerV();let ok=false,t='Pas de réseau, réessayez';
+ try{const l=await modifierListe(l=>l.map(c=>cleCamion(c)===k&&!charge(c)?{...c,fait:true,vu:c.vu||nom||'OUI',par:nom||c.par}:c));liste=l;ecrire('liste',JSON.stringify(l));ok=l.some(c=>cleCamion(c)===k);if(!ok)t='Camion retiré de la liste'}catch(e){if(!(e instanceof TypeError||e.name==='AbortError'))t=e.message==='cle'?'Clé refusée':e.message}
+ verreOccupe=false;dessinerV();if(ok){if(navigator.vibrate)navigator.vibrate(80);if(!$('verre').hidden&&verreK===k)ouvrirCamions()}else{$('veInfo').textContent=t;$('veInfo').hidden=false}};
 // Le carillon tourne tant qu'un camion n'est pas validé par VU. Un seul onglet sonne à la fois (verrou partagé).
 let sonne=false,enBoucle=false;
 function carillon(){const z=son.createDynamicsCompressor();z.connect(son.destination);
@@ -189,11 +210,11 @@ async function boucle(){if(enBoucle||!sonne||!sonPret())return;enBoucle=true;
  enBoucle=false;if(sonne&&sonPret())setTimeout(boucle,500)}
 // L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
 async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
-async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||envoiEnCours||(fond&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden&&$('contacts').hidden))return;
+async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||envoiEnCours||(fond&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden&&$('contacts').hidden&&$('verre').hidden))return;
  try{const r=await lireListe();const a=await enAttente();if(r.liste){liste=r.liste;ecrire('liste',JSON.stringify(liste));const g=new Set(liste.map(cleCamion));for(const k in suivi)if(!g.has(k)&&!a[k])delete suivi[k];ecrire('suivi',JSON.stringify(suivi))}
-  const l=dessiner(a),f=l.filter(c=>!charge(c)).length;alertes();partagerVu();
+  const l=dessiner(a),f=l.filter(c=>estMeca()?!traite(c):!charge(c)).length;alertes();partagerVu();
   if(fond)return;
-  await etat(f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
+  await etat(estMeca()?f?`${f} installation${f>1?'s':''} de coquilles à faire`:'Aucune installation à faire':f?`${f} camion${f>1?'s':''} à charger`:'Aucun camion à charger')
  }catch(e){if(fond)return;if(e.message==='cle'){montrer('');demanderCle('Clé refusée. Photos gardées.')}else await etat(e.message==='groupe'?'Groupe Telegram inaccessible':'Pas de réseau, liste peut-être ancienne','ko')}}
 // Demande de vidage de la benne déchet : alerte sur l'écran exploitation, et message dans le groupe (onglet DEMANDES). Bouton réservé au site BRAILLE et aux agents choisis par l'exploitation.
 const BENNE='<svg class="ico" viewBox="0 0 64 48" aria-hidden="true"><path d="M3 12h39l-6 28H13L3 24zM42 12l16-4 3 13-13 17-12 2M5 26h34"/><path d="M16 12v8M29 12v8"/><path fill="#fff" d="M42 13 58 9l2 12-12 16-11 2z"/></svg>';
