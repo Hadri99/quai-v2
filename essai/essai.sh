@@ -34,5 +34,6 @@ printf 'CAMIONS À CHARGER\n(aucun)' > liste.txt; sleep 14; dire "camion retire 
 adb shell am force-stop $P; sed "s#</map>#<long name=\"fin\" value=\"$(( ($(adb shell date +%s | tr -d '\r')+60)*1000 ))\" /></map>#" quai.xml > fin.xml; adb push fin.xml /data/local/tmp/quai.xml >/dev/null; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 8; dire "avant la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"
 sleep 60; dire "apres la fin : service $(adb shell dumpsys activity services $P | grep -c isForeground=true)"; printf 'CAMIONS À CHARGER\nBRAILLE | GH-789-IJ | Carton | 24/12 20:30' > liste.txt; sleep 16; dire "camion apres la fin : $(reveil) (doit rester en veille)"
+adb shell input keyevent WAKEUP; adb shell locksettings clear --old 1234 >/dev/null; adb shell wm dismiss-keyguard; adb shell input keyevent HOME; sleep 2; adb shell input swipe 240 800 240 200 200; sleep 3; adb exec-out screencap -p > $R/4-applis.png
 adb logcat -d | grep -E "AndroidRuntime|FATAL" | head -40 > $R/erreurs.txt; dire "plantages : $(grep -c FATAL $R/erreurs.txt)"
 kill $T; exit 0
