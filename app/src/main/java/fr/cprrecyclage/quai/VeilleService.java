@@ -41,7 +41,7 @@ public class VeilleService extends Service {
     @Override public void onCreate() {
         NotificationManager n = getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel("veille", "Surveillance des camions", NotificationManager.IMPORTANCE_LOW));
-        NotificationChannel a = new NotificationChannel("alerte", "Nouvelles demandes", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel a = new NotificationChannel("alerte", "Nouveau camion", NotificationManager.IMPORTANCE_HIGH);
         a.setSound(null, null); a.enableVibration(false); a.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         n.createNotificationChannel(a);
         verrou = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "quai:veille");
@@ -49,7 +49,7 @@ public class VeilleService extends Service {
     }
 
     @Override public int onStartCommand(Intent i, int drapeaux, int id) {
-        Notification n = new Notification.Builder(this, "veille").setSmallIcon(R.drawable.ic_notif).setContentTitle("Alertes actives")
+        Notification n = new Notification.Builder(this, "veille").setSmallIcon(R.drawable.ic_notif).setContentTitle("Alertes camions actives")
                 .setContentText("Le téléphone peut rester en veille").setOngoing(true).setContentIntent(ouvrirApp())
                 .addAction(new Notification.Action.Builder(null, "ARRÊTER", service(ARRET, 3)).build()).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID_VEILLE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(ID_VEILLE, n);

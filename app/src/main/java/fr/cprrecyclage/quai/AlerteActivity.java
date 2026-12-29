@@ -68,7 +68,7 @@ public class AlerteActivity extends Activity {
         Etat.Camion c = l.get(l.size() - 1);
         titre.setText(Etat.titre(this, l));
         // Libellés de la cour plus longs qu'une plaque : texte réduit pour garder VU à l'écran
-        int n = c.immat.length(); immat.setTextSize(n <= 11 ? 52 : n <= 24 ? 36 : 26);
+        int n = c.immat.length(); immat.setTextSize(!Etat.cour(c) || n <= 11 ? 52 : n <= 24 ? 36 : 26);
         immat.setText(c.immat); detail.setText(c.detail);
     }
 

@@ -22,7 +22,7 @@ final class Sonnerie {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         try { vibreur.vibrate(VibrationEffect.createWaveform(new long[]{0, 300, 150, 300, 150, 300, 2400}, 0), alarme); } catch (Exception ignore) { }
         try {
-            short[] s = carillon();
+            short[] s = Etat.prefs(c).getString("site", "").equals("COUR") ? marimba() : carillon();
             piste = new AudioTrack.Builder().setAudioAttributes(alarme)
                     .setAudioFormat(new AudioFormat.Builder().setSampleRate(HZ).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(s.length * 2).build();
@@ -50,6 +50,24 @@ final class Sonnerie {
         }
         short[] s = new short[m.length];
         for (int i = 0; i < m.length; i++) s[i] = (short) (Math.max(-1, Math.min(1, m[i] * 1.1)) * 32000);
+        return s;
+    }
+
+    /** Marimba, pour le profil Cour seulement : quatre notes de bois qui montent, deux fois par cycle de 3,6 s. Adoucie par tanh, sans écrêtage. */
+    private static short[] marimba() {
+        double[] f = {523, 659, 784, 1047};
+        double[][] h = {{1, 1, 1}, {4, .22, .35}, {10, .05, .15}};
+        double[] m = new double[(int) (HZ * 3.6)];
+        for (int n = 0; n < 8; n++) for (double[] p : h) {
+            int debut = (int) ((n / 4 * 1.8 + n % 4 * .17) * HZ);
+            double duree = .7 * p[2];
+            for (int i = 0; i < duree * HZ && debut + i < m.length; i++) {
+                double t = (double) i / HZ;
+                m[debut + i] += p[1] * Math.min(1, t / .012) * Math.pow(.0001, t / duree) * Math.sin(2 * Math.PI * f[n % 4] * p[0] * t);
+            }
+        }
+        short[] s = new short[m.length];
+        for (int i = 0; i < m.length; i++) s[i] = (short) (Math.tanh(m[i] * 1.3) * 32000);
         return s;
     }
 }
