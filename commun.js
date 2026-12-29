@@ -42,12 +42,17 @@ const rangerCour=l=>[...l.filter(c=>c.site!==COUR),...enTete(l.filter(c=>c.site=
 function reordonner(l,cle,ordre){const o=ordre.map(k=>l.find(c=>cle(c)===k)).filter(Boolean);let n=0;return l.map(c=>ordre.includes(cle(c))?o[n++]:c)}
 // Planning du prochain jour ouvré, à part de la liste partagée : il ne sonne pas le soir. « fait » : dernier jour déjà versé dans la liste.
 const PLANNING=()=>({scope:JSON.stringify({type:'chat_administrators',chat_id:chat}),language_code:'eo'});
-async function lirePlan(){const j=await tg('getMyCommands',PLANNING(),{delai:15000});if(!j.ok)throw Error('Refus de Telegram');const p={fait:'',prevu:'',lignes:[]};
- for(const{command:c,description:d}of j.result){if(c==='jour'){const[a,b]=d.split(' ');p.fait=a==='-'?'':a;p.prevu=b==='-'?'':b}else if(/^l\d+$/.test(c)){const[immat,matiere]=d.split(' | ');if(matiere)p.lignes.push({immat,matiere})}}return p}
-const planTexte=p=>JSON.stringify([p.fait||'',p.prevu||'',p.prevu?p.lignes.map(c=>[c.immat,c.matiere]):[]]);
-async function modifierPlan(f){for(let i=0;i<6;i++){const a=await lirePlan(),n=f(a);if(planTexte(a)===planTexte(n))return n;if(n.lignes.length>60)throw Error('Planning plein');
-  const j=await tg('setMyCommands',{...PLANNING(),commands:JSON.stringify([{command:'jour',description:`${n.fait||'-'} ${n.prevu||'-'}`},...(n.prevu?n.lignes:[]).map((c,k)=>({command:'l'+(k+1),description:`${c.immat} | ${c.matiere}`.slice(0,250)}))])},{delai:20000});
-  if(!j.ok)throw Error('Refus de Telegram');await attendre(250+Math.random()*300);if(planTexte(await lirePlan())===planTexte(n))return n}throw Error('Planning modifié ailleurs, réessayez')}
+async function lirePlan(){const j=await tg('getMyCommands',PLANNING(),{delai:15000});if(!j.ok)throw Error('Refus de Telegram');const p={fait:'',prevu:'',lignes:[],hist:[]};
+ for(const{command:c,description:d}of j.result){if(c==='jour'){const[a,b]=d.split(' ');p.fait=a==='-'?'':a;p.prevu=b==='-'?'':b}else if(/^l\d+$/.test(c)){const[immat,matiere]=d.split(' | ');if(matiere)p.lignes.push({immat,matiere})}else if(/^h\d+$/.test(c)){const i=d.indexOf(' | '),[x]=enListe('\n'+d.slice(i+3));if(i>0&&x)p.hist.push({quand:d.slice(0,i),c:x})}}return p}
+// Chargements retirés le jour même (affichés grisés à l'exploitation), rangés avec le planning : « jj/mm hh:mm | ligne de la liste »
+const histTexte=h=>`${h.quand} | ${enTexte([h.c]).split('\n')[1]}`.slice(0,250), histDuJour=l=>(l||[]).filter(h=>h.quand.slice(0,5)===jourCourt(jourIso()));
+async function noterRetrait(c){const h={quand:jourCourt(jourIso())+' '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),c};return modifierPlan(p=>p.hist.some(x=>cleCamion(x.c)===cleCamion(c)&&x.quand.slice(0,5)===h.quand.slice(0,5))?p:{...p,hist:[...histDuJour(p.hist),h].slice(-35)})}
+const planTexte=p=>JSON.stringify([p.fait||'',p.prevu||'',p.prevu?p.lignes.map(c=>[c.immat,c.matiere]):[],(p.hist||[]).map(histTexte)]);
+async function modifierPlan(f){for(let i=0;i<6;i++){const a=await lirePlan();let n=f(a);if(planTexte(a)===planTexte(n))return n;if(n.lignes.length>60)throw Error('Planning plein');
+  // Trop de texte pour Telegram : l'historique le plus ancien cède la place, jamais le planning
+  for(;;){const j=await tg('setMyCommands',{...PLANNING(),commands:JSON.stringify([{command:'jour',description:`${n.fait||'-'} ${n.prevu||'-'}`},...(n.prevu?n.lignes:[]).map((c,k)=>({command:'l'+(k+1),description:`${c.immat} | ${c.matiere}`.slice(0,250)})),...(n.hist||[]).map((h,k)=>({command:'h'+(k+1),description:histTexte(h)}))])},{delai:20000});
+   if(j.ok)break;if(!/too.?much/i.test(j.description||'')||!(n.hist||[]).length)throw Error('Refus de Telegram');n={...n,hist:n.hist.slice(Math.ceil(n.hist.length/4))}}
+  await attendre(250+Math.random()*300);if(planTexte(await lirePlan())===planTexte(n))return n}throw Error('Planning modifié ailleurs, réessayez')}
 const planDe=(p,jour)=>jour&&p.prevu===jour?p.lignes:BASES_COUR.map(immat=>({immat,matiere:'Cour'}));
 // Premier appareil ouvert un jour ouvré (exploitation ou cour) : verse le planning dans la liste. Les demandes faites s'effacent, les autres sont reportées après les trois premières.
 // Le résultat est le même si deux appareils le font ensemble.
@@ -163,6 +168,7 @@ async function lireAlbum(){const j=await tg('getMyCommands',ALBUM,{delai:15000})
 async function noterAlbum(ajouts,liste){const gardes=new Set([...liste.map(c=>court(cleCamion(c))),...ajouts.map(a=>court(a.cle))]);
  for(let i=0;i<6;i++){const e=await lireAlbum();let change=false;for(const a of ajouts){const k=court(a.cle),l=e[k]=e[k]||[];for(const x of a.ids)if(!l.includes(x)){l.push(x);change=true}}
   if(!change)return;
+  for(const h of histDuJour((await lirePlan()).hist))gardes.add(court(cleCamion(h.c))); // retirés du jour : photos encore consultables
   let cs=[];for(const[k,ids]of Object.entries(e))if(gardes.has(k))for(let n=0;n<ids.length;n+=2)cs.push([k,...ids.slice(n,n+2)].join(' '));
   for(cs=cs.slice(-100);;cs=cs.slice(Math.ceil(cs.length/4))){const j=await tg('setMyCommands',{...ALBUM,commands:JSON.stringify(cs.map((description,n)=>({command:'c'+(n+1),description})))});if(j.ok)break;if(!/too.?much/i.test(j.description||'')||cs.length<2)throw Error('Refus de Telegram')}
   await attendre(500+Math.random()*500)}
@@ -214,7 +220,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v64';
+const VERSION='v65';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
