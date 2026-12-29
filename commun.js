@@ -24,9 +24,37 @@ const SITE_IMPOSE={'Écrit couleur':'BRAILLE','Brochure':'BRAILLE','Rognure':'BR
 // Camion chargé : « N balles » est inscrit dans la liste, « 0 balles » pour une matière qui n'en a pas
 const charge=c=>!!(c.fait||c.balles);
 // Demandes de la cour : lignes de la même liste, site « COUR ». Le libellé prend la place de l'immatriculation ; pour « Mine », c'est la plaque.
-const COUR='COUR',MINE='Mine',COURSES=['Vidage BOM','Vidage Lussac','Vidage Braille','Vidage bouquin','Vidage polystyrène','Vidage bois','Vidage plastique dur','Client CPR'];
-// Commentaire affiché sous la demande
-const NOTES_COUR={'CLIENT CPR':'Venir au bureau'}, noteCour=c=>c.matiere===MINE?'':NOTES_COUR[c.immat]||'';
+const COUR='COUR',MINE='Mine',COURSES=['Vidage BOM','Vidage Lussac','Vidage Braille','Vidage bouquin','Vidage polystyrène','Vidage bois','Vidage plastique dur','Client CPR'],DEPOSER='Déposer benne',LETTRE='Vidage lettre',LIBRE='Texte libre';
+// Toujours en tête du planning, dans cet ordre, et ajoutées seules chaque jour ouvré
+const BASES_COUR=['VIDAGE BOM','VIDAGE LUSSAC','VIDAGE BRAILLE'], estBase=c=>BASES_COUR.includes(c.immat);
+// La 3e colonne porte la précision affichée sous la demande (« Cour » : aucune)
+const matiereCour=immat=>immat==='CLIENT CPR'?'Venir au bureau':'Cour', noteCour=c=>c.matiere===MINE?'':c.matiere==='Cour'?(c.immat==='CLIENT CPR'?'Venir au bureau':''):c.matiere;
+const nomCour=c=>(c.matiere===MINE?'MINE · ':'')+c.immat, memeCour=(a,b)=>a.immat===b.immat&&a.matiere===b.matiere;
+const jourIso=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`, jourCourt=iso=>iso.slice(8)+'/'+iso.slice(5,7), ouvre=d=>d.getDay()%6!==0;
+function prochainJour(){const d=new Date();d.setHours(12,0,0,0);do d.setDate(d.getDate()+1);while(!ouvre(d));return jourIso(d)}
+const quandCour=c=>{const j=c.heure.slice(0,5),h=c.heure.slice(6);return j!==jourCourt(jourIso())?'REPORTÉ du '+j:h==='00:00'?'Planning du jour':'Demandé à '+h};
+// Les trois premières d'abord, le reste garde son ordre
+const enTete=l=>[...BASES_COUR.flatMap(b=>l.filter(c=>c.immat===b)),...l.filter(c=>!estBase(c))];
+const rangerCour=l=>[...l.filter(c=>c.site!==COUR),...enTete(l.filter(c=>c.site===COUR))];
+// Applique un nouvel ordre : seules les lignes citées changent de place entre elles
+function reordonner(l,cle,ordre){const o=ordre.map(k=>l.find(c=>cle(c)===k)).filter(Boolean);let n=0;return l.map(c=>ordre.includes(cle(c))?o[n++]:c)}
+// Planning du prochain jour ouvré, à part de la liste partagée : il ne sonne pas le soir. « fait » : dernier jour déjà versé dans la liste.
+const PLANNING=()=>({scope:JSON.stringify({type:'chat_administrators',chat_id:chat}),language_code:'eo'});
+async function lirePlan(){const j=await tg('getMyCommands',PLANNING(),{delai:15000});if(!j.ok)throw Error('Refus de Telegram');const p={fait:'',prevu:'',lignes:[]};
+ for(const{command:c,description:d}of j.result){if(c==='jour'){const[a,b]=d.split(' ');p.fait=a==='-'?'':a;p.prevu=b==='-'?'':b}else if(/^l\d+$/.test(c)){const[immat,matiere]=d.split(' | ');if(matiere)p.lignes.push({immat,matiere})}}return p}
+const planTexte=p=>JSON.stringify([p.fait||'',p.prevu||'',p.prevu?p.lignes.map(c=>[c.immat,c.matiere]):[]]);
+async function modifierPlan(f){for(let i=0;i<6;i++){const a=await lirePlan(),n=f(a);if(planTexte(a)===planTexte(n))return n;if(n.lignes.length>60)throw Error('Planning plein');
+  const j=await tg('setMyCommands',{...PLANNING(),commands:JSON.stringify([{command:'jour',description:`${n.fait||'-'} ${n.prevu||'-'}`},...(n.prevu?n.lignes:[]).map((c,k)=>({command:'l'+(k+1),description:`${c.immat} | ${c.matiere}`.slice(0,250)}))])},{delai:20000});
+  if(!j.ok)throw Error('Refus de Telegram');await attendre(250+Math.random()*300);if(planTexte(await lirePlan())===planTexte(n))return n}throw Error('Planning modifié ailleurs, réessayez')}
+const planDe=(p,jour)=>jour&&p.prevu===jour?p.lignes:BASES_COUR.map(immat=>({immat,matiere:'Cour'}));
+// Premier appareil ouvert un jour ouvré (exploitation ou cour) : verse le planning dans la liste. Les demandes faites s'effacent, les autres sont reportées après les trois premières.
+// Le résultat est le même si deux appareils le font ensemble.
+async function ouvrirJourCour(){const auj=jourIso();if(lire('cour_jour')===auj||!ouvre(new Date()))return false;const p=await lirePlan();
+ if(p.fait&&p.fait<auj){const prevu=p.prevu&&p.prevu<=auj,l=prevu?p.lignes:planDe(p,'');
+  await modifierListe(t=>{const c=t.filter(x=>x.site===COUR),h=jourCourt(auj)+' 00:00',dejaLa=c.some(x=>x.heure===h),reste=c.filter(x=>!charge(x)||x.heure.slice(0,5)===jourCourt(auj));if(dejaLa)return t;
+   return rangerCour([...t.filter(x=>x.site!==COUR),...reste,...l.filter(x=>!reste.some(y=>!charge(y)&&memeCour(x,y))).map(x=>({site:COUR,immat:x.immat,matiere:x.matiere,heure:h,balles:0,prevu:0}))])})}
+ if(p.fait!==auj)await modifierPlan(q=>q.fait>=auj?q:{...q,fait:auj,...(q.prevu&&q.prevu<=auj?{prevu:'',lignes:[]}:{})});
+ ecrire('cour_jour',auj);return true}
 // Une ligne : site | immat | matière | heure | balles | prévues | VU qui | PAR qui | COQ heure qui (coquilles, verre). Les « - » de fin sont retirés.
 const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>{const x=[c.site,c.immat,c.matiere,c.heure,charge(c)?(c.balles||0)+' balles':'-',c.prevu?c.prevu+' prévues':'-',c.vu?'VU '+c.vu:'-',c.par?'PAR '+c.par:'-',c.coq?'COQ '+c.coq:'-'];while(x.length>4&&x[x.length-1]==='-')x.pop();return x.join(' | ')}).join('\n'):'(aucun)');
 const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&(SITES.includes(x[0])||x[0]===COUR)).map(([site,immat,matiere,heure,b,p,v,q,k])=>({site,immat,matiere,heure,balles:parseInt(b)||0,fait:/^\d+ balles$/.test(b||''),prevu:parseInt(p)||0,vu:(v||'').startsWith('VU ')?v.slice(3).trim():'',par:(q||'').startsWith('PAR ')?q.slice(4).trim():'',coq:(k||'').startsWith('COQ ')?k.slice(4).trim():''}));
@@ -184,7 +212,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v60';
+const VERSION='v61';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
