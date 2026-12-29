@@ -62,6 +62,16 @@ final class Etat {
     }
 
     /** Mécanicien : prévenu pour les coquilles des camions de verre, quel que soit son site. Ses clés sont préfixées COQ~. */
+    static boolean cour(Camion c) { return c.cle.startsWith("COUR|"); }
+
+    /** Titre de l'alerte. Les demandes de la cour ne sont pas des camions. */
+    static String titre(Context c, List<Camion> l) {
+        if (meca(c)) return "INSTALLATION COQUILLES";
+        int n = l.size();
+        if (n > 0 && cour(l.get(n - 1))) return n > 1 ? n + " NOUVELLES DEMANDES" : "NOUVELLE DEMANDE";
+        return n > 1 ? n + " NOUVEAUX CAMIONS" : "NOUVEAU CAMION";
+    }
+
     static boolean meca(Context c) { return prefs(c).getBoolean("meca", false); }
 
     /** Inscrit « VU PRÉNOM » (champ 7) ou « COQ HEURE PRÉNOM » (champ 9). Le premier est gardé. Même format que commun.js. */
@@ -114,7 +124,7 @@ final class Etat {
             String cle = x[0] + "|" + x[1] + "|" + x[2] + "|" + x[3];
             if (connus.contains(cle)) continue;
             String prevu = x.length > 5 && x[5].matches("\\d+ .*") ? " - " + x[5].replaceAll("\\D", "") + " balles" : "";
-            r.add(meca ? new Camion("COQ~" + cle, x[1], "Verre - " + x[0]) : new Camion(cle, x[1], x[2] + (x[0].equals(site) ? "" : " - " + x[0]) + prevu));
+            r.add(meca ? new Camion("COQ~" + cle, x[1], "Verre - " + x[0]) : new Camion(cle, x[1], (x[2].equals("Cour") ? x[1].equals("CLIENT CPR") ? "Venir au bureau" : "" : x[2]) + (x[0].equals(site) ? "" : " - " + x[0]) + prevu));
         }
         return r;
     }
