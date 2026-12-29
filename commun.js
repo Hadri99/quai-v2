@@ -144,10 +144,12 @@ async function transmettre(flux,r){const a=new AbortController(),m=setTimeout(()
   if(!j||j.ok!==true)throw Error('Réponse du flux incorrecte')
  }catch(e){if(e instanceof TypeError||e.name==='AbortError')throw Error('Pas de réponse : réseau ou flux');throw e}finally{clearTimeout(m)}}
 // --- Parc d'engins des pages PC : une ligne « NOM|SITE » par engin, site vide = utilisé sur les deux sites
-const PARC=['MINI PELLE 1000 N°3|BRAILLE','SY 155 W2|LUSSAC','SY 155 W|LUSSAC','JS 145 W2 N°5|LUSSAC','CHARIOT 7|','CHARIOT 8|'];
+const PARC=['MINI PELLE 1000 N°3|BRAILLE','SY 155 W2|LUSSAC','SY 155 W|LUSSAC','JS 145 W2 N°5|LUSSAC','CHARIOT 7|','CHARIOT 8|','CHARIOT 5|'];
+// Engins ajoutés après la mise en service : inscrits une seule fois dans les listes déjà enregistrées (un engin retiré ensuite ne revient pas)
+const AJOUTES=['CHARIOT 5'];
 // Engins renommés : les anciennes étiquettes, les listes déjà enregistrées et les saisies en cours prennent le nouveau nom
 const RENOMMES={'CHARIOT 1':'CHARIOT 7','CHARIOT 2':'CHARIOT 8'},nouveauNom=n=>RENOMMES[n]||n;
-function lireParc(){if(!lire('h_parc'))ecrire('h_parc',PARC.join('\n'));return(lire('h_parc')||PARC.join('\n')).split('\n').map(x=>x.split('|')).filter(x=>x[0]).map(([nom,site])=>({nom:nouveauNom(nom),site:SITES.includes(site)?site:''})).filter((e,i,l)=>l.findIndex(x=>x.nom===e.nom&&x.site===e.site)===i)}
+function lireParc(){if(!lire('h_parc'))ecrire('h_parc',PARC.join('\n'));const vus=lire('h_ajoutes').split('|');for(const n of AJOUTES)if(!vus.includes(n)){const l=lire('h_parc');if(l&&!l.split('\n').some(x=>x.split('|')[0]===n))ecrire('h_parc',l+'\n'+n+'|');ecrire('h_ajoutes',[...vus.filter(Boolean),n].join('|'))}return(lire('h_parc')||PARC.join('\n')).split('\n').map(x=>x.split('|')).filter(x=>x[0]).map(([nom,site])=>({nom:nouveauNom(nom),site:SITES.includes(site)?site:''})).filter((e,i,l)=>l.findIndex(x=>x.nom===e.nom&&x.site===e.site)===i)}
 const ecrireParc=l=>ecrire('h_parc',l.map(e=>e.nom+'|'+e.site).join('\n'));
 // --- Première configuration : clé collée, ou lien du QR code
 let trouve=null;
@@ -178,7 +180,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v58';
+const VERSION='v59';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
