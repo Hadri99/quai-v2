@@ -258,9 +258,14 @@ function carillon(){const z=son.createDynamicsCompressor();z.connect(son.destina
  for(let n=0;n<9;n++)for(const[h,v]of[[1,.8],[2,.35]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+Math.floor(n/3)+n%3*.17;o.type='triangle';o.frequency.value=[784,988,1319][n%3]*h;
   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+(n%3===2?.5:.16));o.connect(g).connect(z);o.start(t);o.stop(t+.6)}
  return()=>z.disconnect()}
+// Marimba, pour le profil Cour seulement : quatre notes de bois qui montent, deux fois par cycle de 3,6 s. Même son que l'application Android (Sonnerie.java).
+function marimba(){const g0=son.createGain(),z=son.createWaveShaper(),fin=son.createGain();g0.gain.value=.325;z.curve=Float32Array.from({length:1025},(_,i)=>Math.tanh((i/512-1)*4));g0.connect(z).connect(fin).connect(son.destination);
+ for(const c of[0,1.8])[523,659,784,1047].forEach((f,i)=>{for(const[m,v,q]of[[1,1,1],[4,.22,.35],[10,.05,.15]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+.03+c+i*.17,d=.7*q;o.frequency.value=f*m;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(g0);o.start(t);o.stop(t+d+.03)}});
+ return()=>fin.disconnect()}
 const sonPret=()=>son&&son.state==='running';
 async function boucle(){if(enBoucle||!sonne||!sonPret())return;enBoucle=true;
- const tourner=async()=>{while(sonne&&sonPret()){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);const couper=carillon();
+ const tourner=async()=>{while(sonne&&sonPret()){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);const couper=estCour()?marimba():carillon();
   for(const f=Date.now()+3600;sonne&&Date.now()<f;)await attendre(100);couper()}};
  try{await(navigator.locks?navigator.locks.request('son',tourner):tourner())}catch{}
  enBoucle=false;if(sonne&&sonPret())setTimeout(boucle,500)}
