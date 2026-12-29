@@ -16,7 +16,7 @@
 #liste button{min-height:120px;flex:none;padding:12px 18px;text-align:left}
 #liste b{display:block;font-size:36px;letter-spacing:1px}#liste span{font-size:24px;overflow-wrap:anywhere}
 #liste .demande{flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#26303a}#liste .demande[class*=f-]{border-left:10px solid var(--f)}#liste .demande.fait{background:#137a3a}#liste .demande div{flex:1;min-width:0}#liste .demande b{font-size:clamp(20px,6.4vw,27px);letter-spacing:0;line-height:1.15;overflow-wrap:anywhere}#liste .demande span{display:block;font-size:18px;margin-top:3px}#liste .demande button{min-width:104px;min-height:96px;padding:0 10px;text-align:center;font-size:28px}#liste .demande .note{color:#ffd24a;font-weight:700;font-size:21px}#nouveau.cour b{white-space:normal;font-size:24px;line-height:1.1}
-#liste h2{font-size:22px;margin:6px 0 -4px}
+#liste .encours{background:#b45309}#liste .encours i{font-weight:700}#liste h2{font-size:22px;margin:6px 0 -4px}
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
 #connexion h1{font-size:28px;text-align:center;margin:0}#cNoms{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(92px,auto);gap:12px;align-content:start;padding:3px}#cNoms button{font-size:24px;padding:8px;overflow-wrap:anywhere}
 #cSaisie{min-height:72px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:48px;font-weight:800;letter-spacing:14px}#cPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#cPave button{background:#3a444f;font-size:38px;min-height:0}#cPave .eff{grid-column:2/4;font-size:20px}#cSaisie.long{font-size:30px;letter-spacing:2px}#cRetour,#autreNom,#autreNumero{min-height:76px;font-size:22px}#sites button{min-height:min(200px,26vh)}#sites #autreNom,#sites #autreNumero{min-height:60px;font-size:18px}
@@ -38,14 +38,15 @@
 video{width:100%;height:100%;object-fit:contain}
 #message{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px)}
 #message:not(.ok):not(.ko){background:#26303ae6}
-#lumiere{position:absolute;left:8px;bottom:8px;min-height:64px;padding:0 18px;font-size:18px}
+#lumiere{position:absolute;left:8px;bottom:8px;width:68px;height:68px;min-height:0;padding:0;border-radius:50%;background:#3a444fe6;color:#fff}#lumiere svg{display:block;width:40px;height:40px;margin:auto}#lumiere[aria-pressed=true]{--creux:#fff;background:#fff;color:#101418;box-shadow:0 0 22px #fffb}
 #mini{position:absolute;right:8px;bottom:8px;width:58px;border:3px solid #fff;border-radius:8px}
 #eclair{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#eclair.on{opacity:.9;transition:none}
 #noter{min-height:72px;font-size:26px}
+@media(orientation:portrait){#travail:not(.saisie):has(#noter[hidden]):not(.zone){grid-template-columns:.7fr 1fr 1.35fr}}#envoyer.fin{white-space:normal}
 #photo svg{display:block;margin:auto;height:62%;max-width:80%}
 #pave{flex:1;min-height:0;display:grid;grid-template:minmax(56px,.9fr) repeat(4,1fr)/repeat(3,1fr);gap:8px}
 #pave output{grid-column:1/4;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:34px;font-weight:800}
-#pave output.ko{background:#a33a00;color:#fff;font-size:26px}
+#pave output.vide{font-size:clamp(22px,7.6vw,34px);white-space:nowrap}#pave output.ko{background:#a33a00;color:#fff;font-size:26px}
 #pave button{background:#3a444f;font-size:38px;min-height:0}#pave #effacer{grid-column:2/4;font-size:24px}
 #boutons{display:grid;grid-template:150px/1fr 1fr;gap:18px}.saisie #boutons{grid-template-rows:96px}
 #photo,#envoyer{padding:6px;font-size:clamp(24px,7.4vw,40px);line-height:1.15}
@@ -91,7 +92,7 @@ video{width:100%;height:100%;object-fit:contain}
 <main id="travail" class="ecran" hidden>
  <div class="haut"><div id="camion"><b id="cImmat"></b><span id="cMatiere"></span></div><button class="gris" id="retour">CAMIONS</button></div>
  <div id="vue"><video id="video" autoplay playsinline muted></video><div id="message" class="info" role="status"></div>
- <button class="gris" id="lumiere" hidden>Lumière</button><canvas id="mini" aria-label="Dernière photo" hidden></canvas><div id="eclair"></div></div>
+ <button id="lumiere" aria-label="Torche" aria-pressed="false" hidden><svg viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><path d="M14 16h20v4l-5 7v15a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V27l-5-7z"/><path d="M24 30v5" stroke="var(--creux,#3a444f)" stroke-width="3.4" stroke-linecap="round"/><path d="M24 3v7M13 5l3 6M35 5l-3 6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button><canvas id="mini" aria-label="Dernière photo" hidden></canvas><div id="eclair"></div></div>
  <div id="pave" hidden></div><button class="gris" id="noter" hidden></button>
  <div id="boutons"><button class="bleu" id="photo" aria-label="Prise de photo"><svg viewBox="80 120 352 280" aria-hidden="true"><rect x="90" y="170" width="332" height="220" rx="36" fill="#fff"/><rect x="195" y="130" width="122" height="60" rx="10" fill="#fff"/><circle cx="256" cy="280" r="75" fill="#0b63d6"/><circle cx="256" cy="280" r="40" fill="#fff"/></svg></button><button class="vert" id="envoyer">ENVOYER</button></div>
 </main>
@@ -122,7 +123,15 @@ function reserve(fichier){let base=null;
  op.secours=secours;op.erreur='';return op}
 const db=reserve('photos');
 function dire(t,c=''){$('message').textContent=t;$('message').className='info '+c}
-async function compteur(){const n=await db('readonly',s=>s.count());dejaLa=n;$('envoyer').textContent=n?`ENVOYER (${n})`:'ENVOYER';$('envoyer').disabled=envoiEnCours||!(n||(camion&&suiviDe(cleCamion(camion)).aEnvoyer));return n}
+// Étapes d'un chargement : photos à tout moment (gardées sur le téléphone), puis CHARGEMENT TERMINÉ, puis nombre de balles et ENVOYER.
+let miens=0,pretes=0,dejaLa=0;
+const enCoursK=k=>!sansK(k)&&!suiviDe(k).balles&&liste.some(c=>cleCamion(c)===k), sansNombre=()=>!camion||sansBalles(camion.matiere)||estExploit();
+async function compteur(){const t=await db('readonly',s=>s.getAll()),k=camion?cleCamion(camion):'';dejaLa=t.length;miens=k?t.filter(x=>x.cle===k&&!!x.pesee===estExploit()).length:0;pretes=t.filter(x=>!x.cle||x.pesee||!enCoursK(x.cle)).length;majBoutons();return dejaLa}
+function majBoutons(){const b=$('envoyer'),s=camion?suiviDe(cleCamion(camion)):{},pave=!$('pave').hidden,fin=!!camion&&!estExploit()&&!pave&&(sansBalles(camion.matiere)?!s.photos&&(miens>0||!pretes):!s.balles&&(miens>0||!pretes)),n=pave&&!s.balles?pretes+miens:pretes;
+ b.textContent=fin?'CHARGEMENT TERMINÉ':n?`ENVOYER (${n})`:'ENVOYER';b.classList.toggle('fin',fin);b.disabled=envoiEnCours||!(miens||pretes||s.aEnvoyer);$('noter').hidden=pave||sansNombre()||!s.balles}
+const gardees=n=>n+(n>1?' photos gardées':' photo gardée');
+// Consigne affichée sur l'image, selon l'étape
+function consigne(n=miens){if(!camion||estExploit())return n?pluriel(n)+' à envoyer':'Prêt';const s=suiviDe(cleCamion(camion));if(s.balles||s.photos)return n?pluriel(n)+' à envoyer':'Prêt';return n?gardees(n)+'. À la fin, touchez TERMINÉ':'Prenez des photos pendant le chargement'}
 // --- Site et camions
 for(const s of SITES){const b=document.createElement('button');b.className='bleu';b.textContent=s;b.onclick=()=>{site=s;ecrire('site',s);signalerTel();demarrer()};$('sites').append(b)}
 {const b=document.createElement('button');b.id='autreNom';b.className='gris';b.textContent='RETOUR';b.onclick=()=>{nom='';ecrire('nom','');signalerTel();connexion()};$('sites').append(b)}
@@ -200,8 +209,8 @@ async function validerCour(k,texte){if(faitEnCours||!confirm(`${texte}\nC'est fa
  faitEnCours='';if($('camions').hidden)return;dessiner();alertes();if(e0)etat(e0,'ko');else etatCour()}
 function etatCour(){const n=maListe().filter(c=>!charge(c)).length;return etat(n?`${n} demande${n>1?'s':''} à faire`:'Aucune demande à faire')}
 function dessiner(attente={}){const fini=c=>estMeca()?traite(c):charge(c),l=maListe().sort((a,b)=>fini(a)-fini(b));
- const ligne=c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];b.className=fini(c)?'vert':'bleu';i.textContent=c.immat;m.textContent=detail(c);b.append(i,m);
-  if(n){const x=document.createElement('i');x.textContent=pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>estMeca()?traite(c)||acquitter([cleCamion(c)]):c.matiere==='Verre'&&!estExploit()?ouvrirVerre(c):ouvrirCamera(c);return b};
+ const ligne=c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];const attend=n&&!estExploit()&&!fini(c)&&enCoursK(cleCamion(c));b.className=fini(c)?'vert':attend?'encours':'bleu';i.textContent=c.immat;m.textContent=detail(c);b.append(i,m);
+  if(n){const x=document.createElement('i');x.textContent=attend?'EN COURS · '+gardees(n):pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>estMeca()?traite(c)||acquitter([cleCamion(c)]):c.matiere==='Verre'&&!estExploit()?ouvrirVerre(c):ouvrirCamera(c);return b};
  $('liste').replaceChildren(...(estCour()?l.map(ligneCour):estExploit()?SITES.flatMap(x=>{const g=l.filter(c=>c.site===x),h=document.createElement('h2');h.textContent=x;return g.length?[h,...g.map(ligne)]:[]}):l.map(ligne)));if(!$('verre').hidden)dessinerV();return l}
 // Verre : pas de photo, un seul bouton CHARGÉ
 let verreK='',verreOccupe=false;
@@ -209,7 +218,7 @@ function ouvrirVerre(c){verreK=cleCamion(c);acquitter([verreK]);$('veInfo').hidd
 function dessinerV(){const c=liste.find(x=>cleCamion(x)===verreK),b=$('veCharge');if(!c){$('veCoq').textContent='Camion retiré de la liste';$('veCoq').className='info ko';b.disabled=true;return}
  $('veImmat').textContent=c.immat;$('veTexte').textContent='Verre · '+c.site;const t=coqTexte(c);$('veCoq').textContent=t[0].toUpperCase()+t.slice(1);$('veCoq').className='info '+(c.coq?'ok':'ko');b.disabled=verreOccupe||charge(c);b.textContent=charge(c)?'DÉJÀ CHARGÉ':verreOccupe?'ENVOI…':'CHARGÉ'}
 async function enAttente(){const n={};for(const x of await db('readonly',s=>s.getAll()))if(x.cle)n[x.cle]=(n[x.cle]||0)+1;return n}
-async function etat(t,c=''){const n=await db('readonly',s=>s.count()).catch(()=>0);$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
+async function etat(t,c=''){const p=await db('readonly',s=>s.getAll()).catch(()=>[]),g=p.filter(x=>x.cle&&!x.pesee&&enCoursK(x.cle)).length,n=p.length-g;$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
 // Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
 let son=null;
 function etatSon(){$('sonCoupe').hidden=!!son&&son.state==='running'}
@@ -295,12 +304,12 @@ addEventListener('online',viderNettoyage);setInterval(viderNettoyage,30000);docu
 function ouvrirCamions(){zone=null;ajusterSite();$('heuresChariot').hidden=!!siteFixe();afficherBenne();const pl=hBrouillon();$('heuresChariot').className=pl&&pl.etape?'orange':'gris';if(pl&&pl.etape)$('heuresChariot').textContent='PLEIN EN COURS : '+pl.engin;else $('heuresChariot').innerHTML=DEUX;garderAllume();if(!siteOk())return montrerSites();montrer('camions');$('nomSite').textContent=site===TOUS?'TOUS LES SITES':site===COUR?'DEMANDES COUR':site;alertes();enAttente().then(dessiner).catch(()=>dessiner());etat('Mise à jour…');actualiser()}
 setInterval(actualiser,10000);
 // --- Caméra
-function ouvrirCamera(c,z=null){camion=c;zone=z;$('travail').classList.toggle('zone',!!z);$('retour').textContent=z?'RETOUR':'CAMIONS';$('cImmat').textContent=c?c.immat:z?z[1]:'SANS CAMION';$('cMatiere').textContent=z?'Nettoyage '+site:c?c.matiere+(estExploit()?' · '+c.site:c.prevu?` · ${c.prevu} balles`:''):site;$('mini').hidden=true;$('noter').hidden=!c||sansBalles(c.matiere)||estExploit();fermerPave();montrer('travail');camera();if(c&&!estExploit())acquitter([cleCamion(c)]);else alertes()}
+function ouvrirCamera(c,z=null){camion=c;zone=z;$('travail').classList.toggle('zone',!!z);$('retour').textContent=z?'RETOUR':'CAMIONS';$('cImmat').textContent=c?c.immat:z?z[1]:'SANS CAMION';$('cMatiere').textContent=z?'Nettoyage '+site:c?c.matiere+(estExploit()?' · '+c.site:c.prevu?` · ${c.prevu} prévues`:''):site;$('mini').hidden=true;miens=0;fermerPave();montrer('travail');camera();if(c&&!estExploit())acquitter([cleCamion(c)]);else alertes()}
 // --- Nombre de balles : enregistré à chaque chiffre, sans validation
-function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles:0;$('noter').textContent=n?`${n} BALLES`:'NOMBRE DE BALLES';$('noter').className=n?'vert':'gris';
- const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Balles chargées ?';o.className=alerte&&!n?'ko':''}
+function afficherBalles(alerte){const n=camion?suiviDe(cleCamion(camion)).balles:0;$('noter').textContent=n?`${n} BALLES`:'NOMBRE DE BALLES';$('noter').className='gris';majBoutons();
+ const o=$('pave').firstChild;o.textContent=n?`${n} balles`:'Nombre de balles';o.className=n?'':alerte?'vide ko':'vide'}
 function ouvrirPave(alerte){neuf=true;$('travail').classList.add('saisie');$('vue').hidden=$('noter').hidden=true;$('pave').hidden=false;$('photo').setAttribute('aria-label','Retour à la caméra');afficherBalles(alerte)}
-function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('noter').hidden=!camion||sansBalles(camion.matiere)||estExploit();$('pave').hidden=true;$('photo').setAttribute('aria-label','Prise de photo');afficherBalles()}
+function fermerPave(){$('travail').classList.remove('saisie');$('vue').hidden=false;$('pave').hidden=true;$('photo').setAttribute('aria-label','Prise de photo');afficherBalles();if(!envoiEnCours&&!ouvreCam&&!enregistre)dire(zone?'Prêt':consigne())}
 function chiffre(c){if(!camion)return;if(envoiEnCours&&clesEnvoi.has(cleCamion(camion)))return dire('Envoi en cours, une seconde');const k=cleCamion(camion),v=String(suiviDe(k).balles||'');let n=c===''?v.slice(0,-1):neuf?c:v+c;if(n.length>3)return;neuf=false;
  noterSuivi(k,{balles:+n,aEnvoyer:+n>0});if(navigator.vibrate)navigator.vibrate(30);afficherBalles();compteur()}
 $('pave').append(document.createElement('output'));$('pave').firstChild.setAttribute('aria-live','polite');
@@ -311,7 +320,7 @@ $('retour').onclick=()=>zone?ouvrirNettoyage():ouvrirCamions();
 let essaiCam=0,ouvreCam=false,enregistre=0;const mesures={};
 const camPrete=()=>{const t=flux&&flux.getVideoTracks()[0];return!!t&&t.readyState==='live'&&!t.muted&&$('video').videoWidth>0};
 function fermerCamera(){essaiCam++;ouvreCam=false;if(flux)flux.getTracks().forEach(t=>t.stop());flux=null;$('video').srcObject=null}
-async function camera(){fermerCamera();const n=essaiCam,debut=performance.now();ouvreCam=true;lampe=false;dire('Caméra…');let err;
+async function camera(){fermerCamera();const n=essaiCam,debut=performance.now();ouvreCam=true;torche(false);dire('Caméra…');let err;
  for(let k=0;k<4;k++){
   try{const q=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});let f;
    try{f=await limite(q,15000)}catch(e){q.then(x=>x.getTracks().forEach(t=>t.stop())).catch(()=>{});throw e}
@@ -320,14 +329,16 @@ async function camera(){fermerCamera();const n=essaiCam,debut=performance.now();
    t.onended=()=>{if(flux===f&&!$('travail').hidden&&!document.hidden)camera()};
    for(let x=0;x<50&&n===essaiCam&&!camPrete();x++)await attendre(100);
    if(n!==essaiCam)return;if(!camPrete()){f.getTracks().forEach(t=>t.stop());flux=null;throw Error('sans image')}
-   ouvreCam=false;mesurer('caméra',debut);const c=await compteur();if(n===essaiCam&&!envoiEnCours)dire(c&&!zone?pluriel(c)+' à envoyer':'Prêt');return
+   ouvreCam=false;mesurer('caméra',debut);const c=await compteur();if(n===essaiCam&&!envoiEnCours)dire(zone?'Prêt':consigne());return
   }catch(e){err=e;if(n!==essaiCam)return;if(e.name==='NotAllowedError'||e.name==='NotFoundError')break;await attendre(400*(k+1));if(n!==essaiCam)return}}
  ouvreCam=false;compteur().catch(()=>{});dire(err&&err.name==='NotAllowedError'?'Caméra bloquée : autorisez-la dans les réglages':'Caméra occupée : touchez PHOTO pour réessayer','ko')}
 function mesurer(q,t){mesures[q]=((performance.now()-t)/1000).toFixed(1).replace('.',',')+' s';$('version').textContent=[VERSION,...Object.entries(mesures).map(x=>x.join(' '))].join(' · ')}
 // Image figée plus de 3 s : la caméra est relancée toute seule
 let imageAvant=-1,fige=0;setInterval(()=>{if($('travail').hidden||$('vue').hidden||document.hidden||ouvreCam||!flux||envoiEnCours){fige=0;return}
  const t=$('video').currentTime;fige=t===imageAvant||!camPrete()?fige+1:0;imageAvant=t;if(fige>=3){fige=0;camera()}},1000);
-$('lumiere').onclick=async()=>{try{await flux.getVideoTracks()[0].applyConstraints({advanced:[{torch:!lampe}]});lampe=!lampe}catch{}};
+// Torche : blanche quand elle est allumée, grise quand elle est éteinte
+function torche(v){lampe=v;$('lumiere').setAttribute('aria-pressed',v)}
+$('lumiere').onclick=async()=>{const v=!lampe;try{await flux.getVideoTracks()[0].applyConstraints({advanced:[{torch:v}]});torche(v)}catch{}};
 // La compression se fait dans un fil à part (photo.js) : avec la caméra en direct, celle du navigateur (toBlob)
 // attend un temps mort de l'écran et peut prendre plusieurs secondes sur un téléphone modeste.
 let atelier=null,atelierPret=false;const travaux=new Map();
@@ -343,7 +354,6 @@ async function compresser(v,texte){const w=v.videoWidth,h=v.videoHeight,b=Math.r
   const x=atob(u.slice(u.indexOf(',')+1)),o=new Uint8Array(x.length);for(let k=0;k<x.length;k++)o[k]=x.charCodeAt(k);return new Blob([o],{type:'image/jpeg'})
  }finally{c.width=c.height=0}}
 // L'image est prise à l'instant de l'appui, et confirmée aussitôt ; l'enregistrement se termine derrière
-let dejaLa=0;
 $('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$('video');
  if(!camPrete()){if(!ouvreCam)camera();else dire('Caméra en cours d’ouverture…');return}
  if(enregistre>=4)return dire('Enregistrement… une seconde');
@@ -352,12 +362,12 @@ $('photo').onclick=async()=>{if(!$('pave').hidden)return fermerPave();const v=$(
  try{const q=compresser(v,[d.toLocaleString('fr-FR'),lieu,...(z?['NETTOYAGE',z[1],nom]:cam?[cam.immat,cam.matiere]:[])].join('   '));
   $('eclair').className='on';setTimeout(()=>$('eclair').className='',80);if(navigator.vibrate)navigator.vibrate(80);
   try{const m=$('mini');m.width=168;m.height=Math.round(168*v.videoHeight/v.videoWidth);m.getContext('2d').drawImage(v,0,0,m.width,m.height);m.hidden=false;}catch{}
-  if(z)dire('Photo prise');else if(!envoiEnCours)dire(pluriel(dejaLa+enregistre)+' à envoyer');mesurer('appui',debut);
+  if(z)dire('Photo prise');else if(!envoiEnCours)dire(consigne(miens+enregistre));mesurer('appui',debut);
   const blob=await q;etape='enregistrement';
   const id=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${p(d.getMilliseconds(),3)}${crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').slice(0,5)}`;
   if(z){const r=releve('',0,'',d);await dbN('readwrite',s=>s.put({id,blob,site:lieu,zone:z[0],jour:r.date,heure:r.heure,nom}));fini();mesurer('photo',debut);if(zone===z&&!$('travail').hidden)ouvrirNettoyage();viderNettoyage();return}
   await db('readwrite',s=>s.put({id,blob,site:lieu,cle:cam?cleCamion(cam):'',immat:cam?cam.immat:'',matiere:cam?cam.matiere:'',...(pesee?{pesee}:{})}));
-  fini();const n=await compteur().catch(()=>dejaLa+1);if(!envoiEnCours)dire(pluriel(n+enregistre)+' à envoyer'+(db.secours.size?'. Envoyez avant de fermer ('+db.erreur+')':''),db.secours.size?'ko':'');mesurer('photo',debut)
+  fini();const n=await compteur().catch(()=>dejaLa+1);if(!envoiEnCours)dire(consigne(miens+enregistre)+(db.secours.size?'. Envoyez avant de fermer ('+db.erreur+')':''),db.secours.size?'ko':'');mesurer('photo',debut)
  }catch(e){if(!compte)return;fini();if(navigator.vibrate)navigator.vibrate([300,150,300]);dire(`Photo NON enregistrée, recommencez (${etape} : ${e&&(e.name==='Error'?e.message:e.name)||'?'})`,'ko')}};
 // Références des photos envoyées, pour les revoir côté exploitation. Sans réseau, elles repartent plus tard.
 const albumAttente=()=>{try{return JSON.parse(lire('album_attente')||'[]')}catch{return[]}};let albumEnCours=false;
@@ -368,7 +378,7 @@ setInterval(viderAlbum,30000);addEventListener('online',viderAlbum);
 let clesEnvoi=new Set();
 $('envoyer').onclick=async()=>{if(envoiEnCours)return;if(enregistre)dire('Enregistrement des photos…');for(let x=0;enregistre>0&&x<300;x++)await attendre(100);if(envoiEnCours)return;if(enregistre>0)return dire('Enregistrement en cours, touchez ENVOYER à nouveau','ko');
  if(camion&&!estExploit()){const k=cleCamion(camion),s=suiviDe(k),n=(await db('readonly',s=>s.getAll())).filter(x=>x.cle===k&&!x.pesee).length;
-  if(n&&!s.balles&&!sansK(k))return ouvrirPave(true);
+  if(n&&!s.balles&&!sansK(k))return ouvrirPave(!$('pave').hidden);
   if(s.aEnvoyer&&!n&&!s.photos){fermerPave();return dire('Prenez au moins une photo','ko')}}
  if(envoiEnCours)return;fermerPave();envoiEnCours=true;let oubli=0;$('envoyer').disabled=true;let erreur='',cle=false,texte='Envoi…',depuis=Date.now();const depart=camion,
   avance=setInterval(()=>{const t=texte+' '+Math.round((Date.now()-depuis)/1000)+' s';if(!$('camions').hidden)$('etat').textContent=t;else if(!zone&&!enregistre)dire(t)},1000);
@@ -393,9 +403,9 @@ $('envoyer').onclick=async()=>{if(envoiEnCours)return;if(enregistre)dire('Enregi
  clearInterval(avance);clesEnvoi=new Set();envoiEnCours=false;viderAlbum();const n=await compteur().catch(()=>0);
  if(cle){montrer('');demanderCle('Clé refusée. Photos gardées.')}
  else if(erreur)dire(`${erreur}. ${n?pluriel(n)+' en attente':'Liste pas encore à jour, réessayez'}`,'ko');
- else if(oubli)dire(`Envoyé. Balles à noter sur un autre camion (${pluriel(oubli)})`,'ko');else{dire(n?`Envoyé. ${pluriel(n)} à envoyer`:'Tout est envoyé','ok');if(navigator.vibrate)navigator.vibrate(80);
+ else{dire(n>oubli?`Envoyé. ${pluriel(n-oubli)} à envoyer`:oubli?`Envoyé. ${gardees(oubli)} sur un autre chargement en cours`:'Tout est envoyé','ok');if(navigator.vibrate)navigator.vibrate(80);
   // Retour automatique à la liste, sauf si l'agent a déjà repris une photo ou une saisie
-  const c=depart;setTimeout(()=>{if(!$('travail').hidden&&camion===c&&!zone&&!envoiEnCours&&!enregistre&&!dejaLa&&$('pave').hidden)ouvrirCamions()},1200)}
+  const c=depart;setTimeout(()=>{if(!$('travail').hidden&&camion===c&&!zone&&!envoiEnCours&&!enregistre&&!miens&&$('pave').hidden)ouvrirCamions()},1200)}
  if(!$('camions').hidden){if(erreur)etat(erreur+', réessayez','ko');else actualiser()}};
 addEventListener('keydown',e=>{if(!$('travail').hidden&&e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)$('photo').click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return fermerCamera();garderAllume();if(!$('travail').hidden)camera();actualiser()});
