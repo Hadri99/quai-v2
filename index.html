@@ -337,7 +337,7 @@ async function camera(){fermerCamera();const n=essaiCam,debut=performance.now();
   try{const q=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:24,max:30}}});let f;
    try{f=await limite(q,15000)}catch(e){q.then(x=>x.getTracks().forEach(t=>t.stop())).catch(()=>{});throw e}
    if(n!==essaiCam||$('travail').hidden){f.getTracks().forEach(t=>t.stop());return}
-   flux=f;const v=$('video'),t=f.getVideoTracks()[0];v.srcObject=f;v.play().catch(()=>{});$('lumiere').hidden=!(t.getCapabilities&&t.getCapabilities().torch);
+   flux=f;const v=$('video'),t=f.getVideoTracks()[0];v.srcObject=f;v.play().catch(()=>{});chercherTorche(f,t);
    t.onended=()=>{if(flux===f&&!$('travail').hidden&&!document.hidden)camera()};
    for(let x=0;x<50&&n===essaiCam&&!camPrete();x++)await attendre(100);
    if(n!==essaiCam)return;if(!camPrete()){f.getTracks().forEach(t=>t.stop());flux=null;throw Error('sans image')}
@@ -349,6 +349,9 @@ function mesurer(q,t){mesures[q]=((performance.now()-t)/1000).toFixed(1).replace
 let imageAvant=-1,fige=0;setInterval(()=>{if($('travail').hidden||$('vue').hidden||document.hidden||ouvreCam||!flux||envoiEnCours){fige=0;return}
  const t=$('video').currentTime;fige=t===imageAvant||!camPrete()?fige+1:0;imageAvant=t;if(fige>=3){fige=0;camera()}},1000);
 // Torche : blanche quand elle est allumée, grise quand elle est éteinte
+// Certains téléphones n'annoncent leur torche qu'une fois la caméra lancée : la question est reposée pendant 5 s. Sans réponse, « torche non » s'affiche à côté du numéro de version.
+async function chercherTorche(f,t){const b=$('lumiere');b.hidden=true;for(let k=0;k<20&&flux===f;k++){let ok=false;try{ok=!!(t.getCapabilities&&t.getCapabilities().torch)}catch{}if(ok){b.hidden=false;delete mesures.torche;return}await attendre(250)}
+ if(flux===f){mesures.torche='non';$('version').textContent=[VERSION,...Object.entries(mesures).map(x=>x.join(' '))].join(' · ')}}
 function torche(v){lampe=v;$('lumiere').setAttribute('aria-pressed',v)}
 $('lumiere').onclick=async()=>{const v=!lampe;try{await flux.getVideoTracks()[0].applyConstraints({advanced:[{torch:v}]});torche(v)}catch{}};
 // La compression se fait dans un fil à part (photo.js) : avec la caméra en direct, celle du navigateur (toBlob)
