@@ -154,8 +154,9 @@ const enCours=l=>l.filter(x=>!x.fin||x.fin>Date.now());
 // Fin de session à 20 h : calculée à la connexion, donc valable même téléphone éteint ou entreprise fermée
 const HEURE_FIN=20;function prochaineFin(){const d=new Date();if(d.getHours()>=HEURE_FIN)d.setDate(d.getDate()+1);d.setHours(HEURE_FIN,0,0,0);return d.getTime()}
 // p = {id, tel, nom, fin, debut, site} ; nom vide = plus personne sur ce téléphone. Un agent n'apparaît que sur son dernier téléphone.
-async function noterPresence(p){const u=x=>`${x.tel||'-'}@${Math.floor(x.fin/60000)}@${Math.floor(x.debut/60000)}@${x.site}@${x.id} ${x.nom}`;
- for(let i=0;i<6;i++){const l=await lirePresences(),moi=l.filter(x=>x.id&&x.id===p.id||p.tel&&x.tel===p.tel||p.nom&&x.nom===p.nom);
+// Le numéro ne sert à remplacer une ancienne inscription qu'à la connexion (application réinstallée). En quittant ou en vérifiant (rappel), un appareil ne touche qu'à la sienne.
+async function noterPresence(p,rappel=false){const u=x=>`${x.tel||'-'}@${Math.floor(x.fin/60000)}@${Math.floor(x.debut/60000)}@${x.site}@${x.id} ${x.nom}`;
+ for(let i=0;i<6;i++){const l=await lirePresences(),moi=l.filter(x=>x.id&&x.id===p.id||p.nom&&(x.nom===p.nom||!rappel&&p.tel&&x.tel===p.tel));
   if(p.nom?moi.length===1&&u(moi[0])===u(p):!moi.length)return;
   const n=[...enCours(l).filter(x=>!moi.includes(x)),...(p.nom?[p]:[])].slice(-90),j=n.length?await tg('setMyCommands',{...presences(),commands:JSON.stringify(n.map((x,k)=>({command:'u'+(k+1),description:u(x)})))}):await tg('deleteMyCommands',presences());
   if(!j.ok)throw Error('Refus de Telegram');await attendre(500+Math.random()*500)}
@@ -221,7 +222,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v71';
+const VERSION='v72';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}

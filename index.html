@@ -146,7 +146,7 @@ const siteBloque=()=>exigee()&&connecte()&&SITES.includes(site);
 let monTel=lire('mon_numero'),telEnCours=false;if(!lire('appareil'))ecrire('appareil',nouvelId().slice(0,8));
 const signalerTel=()=>{ecrire('tel_attente','1');envoyerTel()};
 // L'inscription « connecté » peut être effacée par un autre appareil (même prénom ou même numéro, qui quitte) : elle est vérifiée au retour à l'écran et toutes les 2 min, et remise si elle manque
-async function verifierPresence(){if(!jeton||!chat||lire('tel_attente'))return;const p=maPresence();if(!p.nom)return;try{if(!enCours(await lirePresences()).some(x=>x.nom===p.nom)&&maPresence().nom===p.nom)signalerTel()}catch{}}
+async function verifierPresence(){if(!jeton||!chat||lire('tel_attente'))return;const p=maPresence();if(!p.nom)return;try{if(!enCours(await lirePresences()).some(x=>x.nom===p.nom)&&maPresence().nom===p.nom)await noterPresence(p,true)}catch{}}
 setInterval(verifierPresence,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierPresence()});
 const maPresence=()=>({id:lire('appareil'),tel:monTel,nom:exigee()&&connecte()&&siteOk()?nom:'',fin:Number(lire('fin_session'))||0,debut:Number(lire('debut_session'))||0,site});
 async function envoyerTel(){if(telEnCours||!lire('tel_attente')||!jeton||!chat)return;telEnCours=true;let refaire=false;
