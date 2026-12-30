@@ -17,6 +17,7 @@ adb push quai.xml /data/local/tmp/ >/dev/null; adb shell "run-as $P mkdir -p sha
 adb shell wm size 480x960; adb shell wm density 213; adb shell locksettings set-pin 1234 >/dev/null; for x in CAMERA POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x 2>/dev/null; done
 adb logcat -c; adb shell am start -W -n $P/.MainActivity | grep -E "Status|Total"; sleep 12
 adb exec-out screencap -p > $R/1-app.png; dire "app ouverte : $(haut)"
+pip install -q websocket-client --break-system-packages 2>/dev/null || pip install -q websocket-client; timeout 300 python3 doublon.py > $R/doublon.txt 2>&1; adb shell am force-stop $P; adb shell "cat /data/local/tmp/quai.xml | run-as $P sh -c 'cat > shared_prefs/quai.xml'"; adb shell input keyevent WAKEUP; timeout 20 adb shell am start -n $P/.MainActivity >/dev/null; sleep 8
 adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 14
 dire "en veille : $(reveil), service : $(adb shell dumpsys activity services $P | grep -c isForeground=true)"
 printf 'CAMIONS À CHARGER\nLUSSAC | ZZ-999-ZZ | Carton | 24/12 12:00\nBRAILLE | VR-222-RR | Verre | 24/12 11:30\nBRAILLE | BB-333-BB | Écrit couleur | 24/12 11:40 | 0 balles\nBRAILLE | VV-111-VV | Carton | 24/12 11:00 | 20 balles' > liste.txt; sleep 14

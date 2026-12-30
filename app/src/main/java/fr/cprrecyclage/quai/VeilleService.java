@@ -56,6 +56,7 @@ public class VeilleService extends Service {
         String action = i == null ? null : i.getAction();
         if (VU.equals(action)) { Etat.marquerVus(this, enCours); finAlerte(); reveiller(); }
         if (VISIBLE.equals(action)) finAlerte();
+        if (action == null) reveiller(); // app quittée : vérifie tout de suite, sans attendre le prochain tour
         if (ARRET.equals(action) || !Etat.configure(this)) { finAlerte(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
         if (fil == null) { verrou.acquire(); fil = new Thread(this::surveiller, "veille"); fil.start(); }
         return START_STICKY;
@@ -132,6 +133,7 @@ public class VeilleService extends Service {
     }
 
     private synchronized void alerter(List<Etat.Camion> l) {
+        if (Etat.appVisible) return; // app rouverte entre-temps : c'est la page qui sonne
         boolean pareil = sonnerie.active() && cles(l).equals(cles(enCours));
         enCours = l;
         if (pareil) return;
