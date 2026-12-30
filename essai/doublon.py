@@ -19,8 +19,11 @@ print('derriere l alerte : page',js('N'),'cycle, alerte en veille',alarme(),'| c
 js("sonne=true;boucle()");time.sleep(5);print('relancee de force : page',js('N'),'cycle')
 liste('(aucun)');time.sleep(13);print('camion retire : alerte',alarme())
 # Ouvertures et mises en veille rapprochées pendant une alerte : rien ne doit rester sonner quand l'app est à l'écran
-adb('shell','locksettings','clear','--old','1234');reste=0
+print('code retire :',adb('shell','locksettings','clear','--old','1234'));reste=0
+haut=lambda:next((l.strip().split(' ')[-2:] for l in adb('shell','dumpsys','activity','activities').split('\n') if 'mResumedActivity' in l or 'topResumedActivity' in l),'')
+verrou=lambda:[l.strip() for l in adb('shell','dumpsys','window').split('\n') if 'isKeyguardShowing' in l or 'mDreamingLockscreen' in l][:1]
+adb('shell','input','keyevent','WAKEUP');adb('shell','wm','dismiss-keyguard');time.sleep(3);print('deverrouille',verrou())
 for k in range(8):
-    adb('shell','input','keyevent','HOME');liste(f'BRAILLE | EE-{k}{k}{k}-EE | Carton | 30/12 08:1{k}');time.sleep(8+k*.6)
-    adb('shell','input','keyevent','WAKEUP');adb('shell','wm','dismiss-keyguard');adb('shell','am','start','-n',P+'/.MainActivity');time.sleep(5);reste+=alarme()
+    adb('shell','input','keyevent','HOME');liste(f'BRAILLE | EE-{k}{k}{k}-EE | Carton | 30/12 08:1{k}');time.sleep(8+k*.6);avant=alarme()
+    adb('shell','am','start','-n',P+'/.MainActivity');time.sleep(5);n=alarme();reste+=n;print(k,'alerte avant',avant,'apres retour',n,'| page cachee',js('document.hidden'),haut(),verrou())
 print('8 retours a l ecran : alertes restees',reste);js('sonne=false');liste('(aucun)');adb('shell','locksettings','set-pin','1234')
