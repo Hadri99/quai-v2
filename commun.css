@@ -17,4 +17,4 @@ input{width:100%;min-height:72px;padding:0 14px;font-size:28px;font-weight:800;b
 
 .appel{display:flex;align-items:center;gap:18px;min-height:92px;padding:12px 20px;border-radius:16px;background:#137a3a;color:#fff;text-decoration:none;font-size:28px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.appel:active{background:#0c5427}.appel .tel{width:46px;height:46px;flex:none}.appel small{display:block;color:#fff;font-size:18px;font-weight:600}
 /* --f fond, --t texte, --n précision et avis */
-.f-fixe,.f-vidage,.f-retrait,.f-autre{--t:#fff;--n:#ffe07a}.f-fixe{--f:#4f5963}.f-vidage{--f:#0b63d6}.f-depose{--f:#8fe0a6;--t:#0a2a14;--n:#0a2a14}.f-retrait{--f:#c62828}.f-autre{--f:#7440c4}
+.f-fixe,.f-vidage,.f-retrait,.f-autre{--t:#fff;--n:#ffe07a}.f-fixe,.f-vidage{--f:#0b63d6}.f-depose{--f:#8fe0a6;--t:#0a2a14;--n:#0a2a14}.f-retrait{--f:#c62828}.f-autre{--f:#7440c4}

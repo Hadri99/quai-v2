@@ -20,14 +20,14 @@ async function tg(methode,champs={},{cle=jeton,delai=0}={}){
  return{ok:false,description:'Telegram occupé, réessayez'}}
 // La liste des camions est un message du bot, épinglé dans le groupe : aucune base de données
 // Matières à site imposé, matières sans nombre de balles (les photos suffisent), et verre : visible des seuls agents désignés
-const SITE_IMPOSE={'Écrit couleur':'BRAILLE','Brochure':'BRAILLE','Rognure':'BRAILLE','Bouquin':'LUSSAC','Bois B':'LUSSAC','Verre':'LUSSAC'}, sansBalles=m=>m==='Bois B'||m==='Verre';
+const SITE_IMPOSE={'Écrit couleur':'BRAILLE','Brochure':'BRAILLE','Rognure':'BRAILLE','Bouquin':'LUSSAC','Bois B':'LUSSAC','Verre':'BRAILLE'}, sansBalles=m=>m==='Bois B'||m==='Verre';
 // Camion chargé : « N balles » est inscrit dans la liste, « 0 balles » pour une matière qui n'en a pas
 const charge=c=>!!(c.fait||c.balles);
 // Demandes de la cour : lignes de la même liste, site « COUR ». Le libellé prend la place de l'immatriculation ; pour « Mine », c'est la plaque.
 const COUR='COUR',MINE='Mine',COURSES=['Vidage BOM','Vidage Lussac','Vidage Braille','Vidage bouquin','Vidage polystyrène','Vidage bois','Vidage plastique dur','Vidage benne bouteille','Retrait benne ferraille','Client CPR'],DEPOSER='Déposer benne',LETTRE='Vidage lettre',LIBRE='Texte libre';
 // Toujours en tête du planning, dans cet ordre, et ajoutées seules chaque jour ouvré
 const BASES_COUR=['VIDAGE BOM','VIDAGE LUSSAC','VIDAGE BRAILLE'], estBase=c=>BASES_COUR.includes(c.immat);
-// Familles, une couleur chacune (commun.css) : chaque jour = gris, vidage = bleu, dépose = vert clair, retrait = rouge, autre = violet. Le vert foncé reste réservé à « fait ».
+// Familles, une couleur chacune (commun.css) : chaque jour et vidage = bleu, dépose = vert clair, retrait = rouge, autre = violet. Le vert foncé reste réservé à « fait ».
 const familleCour=c=>estBase(c)?'fixe':c.matiere===MINE?'autre':c.immat==='DÉPOSER BENNE'?'depose':c.immat==='RETRAIT BENNE FERRAILLE'?'retrait':c.immat.startsWith('VIDAGE LETTRE ')||COURSES.some(x=>x.startsWith('Vidage')&&x.toUpperCase()===c.immat)?'vidage':'autre';
 // La 3e colonne porte la précision affichée sous la demande (« Cour » : aucune)
 const matiereCour=immat=>immat==='CLIENT CPR'?'Venir au bureau':'Cour', noteCour=c=>c.matiere===MINE?'':c.matiere==='Cour'?(c.immat==='CLIENT CPR'?'Venir au bureau':''):c.matiere;
@@ -222,7 +222,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v76';
+const VERSION='v77';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
