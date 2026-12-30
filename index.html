@@ -18,7 +18,7 @@
 #liste .demande{flex:none;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#26303a}#liste .demande[class*=f-]{border-left:10px solid var(--f)}#liste .demande.fait{background:#137a3a}#liste .demande div{flex:1;min-width:0}#liste .demande b{font-size:clamp(20px,6.4vw,27px);letter-spacing:0;line-height:1.15;overflow-wrap:anywhere}#liste .demande span{display:block;font-size:18px;margin-top:3px}#liste .demande button{min-width:104px;min-height:96px;padding:0 10px;text-align:center;font-size:28px}#liste .demande .note{color:#ffd24a;font-weight:700;font-size:21px}#liste .demande .remarque{font-style:italic;font-size:20px;line-height:1.25;overflow-wrap:anywhere}#nouveau.cour b{white-space:normal;font-size:24px;line-height:1.1}
 #liste .encours{background:#b45309}#liste .encours i{font-weight:700}#liste h2{font-size:22px;margin:6px 0 -4px}
 #liste i{display:block;font-style:normal;font-size:19px;margin-top:4px}
-#connexion h1{font-size:28px;text-align:center;margin:0}#cNoms{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(92px,auto);gap:12px;align-content:start;padding:3px}#cNoms button{font-size:24px;padding:8px;overflow-wrap:anywhere}
+#connexion h1{font-size:28px;text-align:center;margin:0}#connexion{position:relative}#cNoms{--c:clamp(118px,min(42vw,19vh),168px);flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,var(--c));grid-auto-rows:var(--c);gap:12px;justify-content:center;align-content:center;align-content:safe center;padding:3px}#cNoms button{min-height:0;font-size:clamp(17px,calc(var(--c)*.145),23px);padding:6px;border-radius:20px;overflow-wrap:anywhere}@media(min-width:600px){#cNoms{grid-template-columns:repeat(auto-fit,var(--c));width:min(100%,720px);margin:0 auto}}#cAutres{position:absolute;top:8px;right:8px;width:48px;height:48px;min-height:0;padding:0;border-radius:12px;background:#1d252d;color:#8d98a3}#cAutres svg{display:block;width:28px;height:28px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #cSaisie{min-height:72px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#101418;font-size:48px;font-weight:800;letter-spacing:14px}#cPave{flex:1;min-height:0;display:grid;grid-template:repeat(4,1fr)/repeat(3,1fr);gap:8px}#cPave button{background:#3a444f;font-size:38px;min-height:0}#cPave .eff{grid-column:2/4;font-size:20px}#cSaisie.long{font-size:30px;letter-spacing:2px}#cRetour,#autreNom,#autreNumero{min-height:76px;font-size:22px}#sites button{min-height:min(200px,26vh)}#sites #autreNom,#sites #autreNumero{min-height:60px;font-size:18px}
 #bas{display:flex;gap:12px}#bas>button{flex:1;min-width:0;min-height:84px;padding:6px 8px;font-size:21px;line-height:1.15}
 #bas{justify-content:flex-end;align-items:center}#bas #contacter{flex:none;width:72px;min-height:60px;padding:0}#bas #contacter .tel{width:32px;height:32px}
@@ -66,7 +66,7 @@ video{width:100%;height:100%;object-fit:contain}
 <form id="debut" hidden><label for="code">Clé du bot Telegram</label><input id="code" type="password" autocomplete="off"><p id="alerte" role="alert"></p><button class="bleu grand" id="valider">OK</button><button type="button" class="gris grand" id="scanCle">SCANNER LE QR CODE</button></form>
 <div id="flash"></div><div id="nouveau" hidden><div id="nvTexte" role="alert"></div><button class="vert" id="vu">VU</button></div>
 <section id="sites" class="ecran" hidden><h1>Votre site</h1></section>
-<section id="connexion" class="ecran" hidden><h1 id="cTitre"></h1><p id="cInfo" class="info ko" role="alert" hidden></p><div id="cNoms"></div><output id="cSaisie" hidden></output><div id="cPave" hidden></div><button class="gris" id="cRetour" hidden>RETOUR</button></section>
+<section id="connexion" class="ecran" hidden><h1 id="cTitre"></h1><button id="cAutres" aria-label="Autres profils" title="Autres profils" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.600-6 7.500-6s6.900 2 7.500 6"/></svg></button><p id="cInfo" class="info ko" role="alert" hidden></p><div id="cNoms"></div><output id="cSaisie" hidden></output><div id="cPave" hidden></div><button class="gris" id="cRetour" hidden>RETOUR</button></section>
 <section id="heures" class="ecran" hidden>
  <div class="haut"><h1 id="hTitre"></h1><button class="gris" id="hRetour"></button></div>
  <p id="hInfo" class="info" role="status"></p>
@@ -159,9 +159,12 @@ async function quitter(){const n=await db('readonly',s=>s.count()).catch(()=>0)+
  nom='';ecrire('nom','');ecrire('acces','');site='';ecrire('site','');signalerTel();exigee()?connexion():montrerSites()}
 const changer=quitter;
 function cDire(t){$('cInfo').textContent=t;$('cInfo').hidden=!t}
-function connexion(qui=''){cQui=qui;cCode='';cDire('');montrer('connexion');const l=!qui;$('cNoms').hidden=!l;$('cSaisie').hidden=$('cPave').hidden=$('cRetour').hidden=l;
- $('cTitre').textContent=l?'Votre prénom':qui==='#'?'Numéro de CE téléphone':`${qui}, votre code`;$('cSaisie').className=qui==='#'?'long':'';$('cRetour').textContent=qui==='#'?'PLUS TARD':'RETOUR';$('cSaisie').textContent='';
- if(l)$('cNoms').replaceChildren(...Object.keys(equipe.gens).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>{const b=document.createElement('button');b.className='bleu';b.textContent=n;b.onclick=()=>connexion(n);return b}))}
+// qui : '' = prénoms des agents, '*' = autres profils (Cour et Exploit, petite icône en haut à droite), '#' = numéro du téléphone, sinon le prénom dont on tape le code
+const autreProfil=n=>(equipe.cours||[]).includes(n)||(equipe.exploits||[]).includes(n);
+function connexion(qui=''){cQui=qui;cCode='';cDire('');montrer('connexion');const l=!qui||qui==='*',tous=Object.keys(equipe.gens).sort((a,b)=>a.localeCompare(b,'fr')),autres=tous.filter(autreProfil),agents=tous.filter(n=>!autreProfil(n)),d=lire('dernier_nom');
+ $('cAutres').hidden=!!qui||!autres.length||!agents.length;$('cNoms').hidden=!l;$('cSaisie').hidden=$('cPave').hidden=l;$('cRetour').hidden=!qui;
+ $('cTitre').textContent=qui==='*'?'Autres profils':l?'Votre prénom':qui==='#'?'Numéro de CE téléphone':`${qui}, votre code`;$('cSaisie').className=qui==='#'?'long':'';$('cRetour').textContent=qui==='#'?'PLUS TARD':'RETOUR';$('cSaisie').textContent='';
+ if(l)$('cNoms').replaceChildren(...(qui==='*'?autres:agents.length?[...agents.filter(n=>n===d),...agents.filter(n=>n!==d)]:tous).map(n=>{const b=document.createElement('button');b.className='bleu';b.textContent=n;if(n.length>7)b.style.fontSize=`max(12px,calc(var(--c)*${(1.16/n.length).toFixed(3)}))`;b.onclick=()=>connexion(n);return b}))}
 function cNumero(c){if(cCode.length===10&&c)return;cDire('');cCode=c?cCode+c:cCode.slice(0,-1);$('cSaisie').textContent=cCode.replace(/(\d\d)(?=\d)/g,'$1 ');if(cCode.length<10)return;
  const v=numeroTel(cCode);if(!v)return cDire('Numéro non valable : il commence par 06, 07, 01…');
  setTimeout(()=>{if(cCode!==v)return;if(!confirm(`Numéro de ce téléphone : ${numeroLisible(v)} ?`))return cDire('Corrigez avec EFFACER');monTel=v;ecrire('mon_numero',v);signalerTel();demarrer()},50)}
@@ -169,8 +172,9 @@ async function cTaper(c){if(cQui==='#')return cNumero(c);if(Date.now()<cPause)re
  const qui=cQui,h=await empreinte(qui,cCode);cCode='';$('cSaisie').textContent='';
  if(h!==equipe.gens[qui]){if(++cEssais>=5){cEssais=0;cPause=Date.now()+30000}majEquipe();return cDire('Code incorrect')}
  cEssais=0;
- nom=qui;ecrire('nom',nom);ecrire('acces',h);ecrire('fin_session',String(prochaineFin()));ecrire('debut_session',String(Date.now()));ecrire('numero_plus_tard','');if(siteFixe()){site='';return demarrer()}signalerTel();montrerSites()}
+ nom=qui;ecrire('nom',nom);if(!autreProfil(nom))ecrire('dernier_nom',nom);ecrire('acces',h);ecrire('fin_session',String(prochaineFin()));ecrire('debut_session',String(Date.now()));ecrire('numero_plus_tard','');if(siteFixe()){site='';return demarrer()}signalerTel();montrerSites()}
 for(const c of['1','2','3','4','5','6','7','8','9','0','']){const b=document.createElement('button');b.textContent=c||'EFFACER';if(!c)b.className='eff';b.onclick=()=>cTaper(c);$('cPave').append(b)}
+$('cAutres').onclick=()=>connexion('*');if(nom&&!lire('dernier_nom'))ecrire('dernier_nom',nom);
 $('cRetour').onclick=()=>{if(cQui!=='#')return connexion();ecrire('numero_plus_tard','1');demarrer()};
 // Relit l'équipe. Ne coupe jamais une prise de photo, un envoi ou un plein en cours.
 async function majEquipe(){if(!jeton||!chat)return;try{const e=await lireEquipe();equipe=e;ecrire('equipe',JSON.stringify(e));if($('benne').className!=='orange')afficherBenne()}catch{return}
