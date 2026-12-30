@@ -43,14 +43,14 @@ function reordonner(l,cle,ordre){const o=ordre.map(k=>l.find(c=>cle(c)===k)).fil
 // Planning du prochain jour ouvré, à part de la liste partagée : il ne sonne pas le soir. « fait » : dernier jour déjà versé dans la liste.
 const PLANNING=()=>({scope:JSON.stringify({type:'chat_administrators',chat_id:chat}),language_code:'eo'});
 async function lirePlan(){const j=await tg('getMyCommands',PLANNING(),{delai:15000});if(!j.ok)throw Error('Refus de Telegram');const p={fait:'',prevu:'',lignes:[],hist:[]};
- for(const{command:c,description:d}of j.result){if(c==='jour'){const[a,b]=d.split(' ');p.fait=a==='-'?'':a;p.prevu=b==='-'?'':b}else if(/^l\d+$/.test(c)){const[immat,matiere]=d.split(' | ');if(matiere)p.lignes.push({immat,matiere})}else if(/^h\d+$/.test(c)){const i=d.indexOf(' | '),[x]=enListe('\n'+d.slice(i+3));if(i>0&&x)p.hist.push({quand:d.slice(0,i),c:x})}}return p}
+ for(const{command:c,description:d}of j.result){if(c==='jour'){const[a,b]=d.split(' ');p.fait=a==='-'?'':a;p.prevu=b==='-'?'':b}else if(/^l\d+$/.test(c)){const[immat,matiere,note='']=d.split(' | ');if(matiere)p.lignes.push({immat,matiere,note})}else if(/^h\d+$/.test(c)){const i=d.indexOf(' | '),[x]=enListe('\n'+d.slice(i+3));if(i>0&&x)p.hist.push({quand:d.slice(0,i),c:x})}}return p}
 // Chargements retirés le jour même (affichés grisés à l'exploitation), rangés avec le planning : « jj/mm hh:mm | ligne de la liste »
 const histTexte=h=>`${h.quand} | ${enTexte([h.c]).split('\n')[1]}`.slice(0,250), histDuJour=l=>(l||[]).filter(h=>h.quand.slice(0,5)===jourCourt(jourIso()));
 async function noterRetrait(c){const h={quand:jourCourt(jourIso())+' '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),c};return modifierPlan(p=>p.hist.some(x=>cleCamion(x.c)===cleCamion(c)&&x.quand.slice(0,5)===h.quand.slice(0,5))?p:{...p,hist:[...histDuJour(p.hist),h].slice(-35)})}
-const planTexte=p=>JSON.stringify([p.fait||'',p.prevu||'',p.prevu?p.lignes.map(c=>[c.immat,c.matiere]):[],(p.hist||[]).map(histTexte)]);
+const planTexte=p=>JSON.stringify([p.fait||'',p.prevu||'',p.prevu?p.lignes.map(c=>[c.immat,c.matiere,c.note||'']):[],(p.hist||[]).map(histTexte)]);
 async function modifierPlan(f){for(let i=0;i<6;i++){const a=await lirePlan();let n=f(a);if(planTexte(a)===planTexte(n))return n;if(n.lignes.length>60)throw Error('Planning plein');
   // Trop de texte pour Telegram : l'historique le plus ancien cède la place, jamais le planning
-  for(;;){const j=await tg('setMyCommands',{...PLANNING(),commands:JSON.stringify([{command:'jour',description:`${n.fait||'-'} ${n.prevu||'-'}`},...(n.prevu?n.lignes:[]).map((c,k)=>({command:'l'+(k+1),description:`${c.immat} | ${c.matiere}`.slice(0,250)})),...(n.hist||[]).map((h,k)=>({command:'h'+(k+1),description:histTexte(h)}))])},{delai:20000});
+  for(;;){const j=await tg('setMyCommands',{...PLANNING(),commands:JSON.stringify([{command:'jour',description:`${n.fait||'-'} ${n.prevu||'-'}`},...(n.prevu?n.lignes:[]).map((c,k)=>({command:'l'+(k+1),description:`${c.immat} | ${c.matiere}${c.note?' | '+c.note:''}`.slice(0,250)})),...(n.hist||[]).map((h,k)=>({command:'h'+(k+1),description:histTexte(h)}))])},{delai:20000});
    if(j.ok)break;if(!/too.?much/i.test(j.description||'')||!(n.hist||[]).length)throw Error('Refus de Telegram');n={...n,hist:n.hist.slice(Math.ceil(n.hist.length/4))}}
   await attendre(250+Math.random()*300);if(planTexte(await lirePlan())===planTexte(n))return n}throw Error('Planning modifié ailleurs, réessayez')}
 const planDe=(p,jour)=>jour&&p.prevu===jour?p.lignes:BASES_COUR.map(immat=>({immat,matiere:'Cour'}));
@@ -59,12 +59,13 @@ const planDe=(p,jour)=>jour&&p.prevu===jour?p.lignes:BASES_COUR.map(immat=>({imm
 async function ouvrirJourCour(){const auj=jourIso();if(lire('cour_jour')===auj||!ouvre(new Date()))return false;const p=await lirePlan();
  if(p.fait&&p.fait<auj){const prevu=p.prevu&&p.prevu<=auj,l=prevu?p.lignes:planDe(p,'');
   await modifierListe(t=>{const c=t.filter(x=>x.site===COUR),h=jourCourt(auj)+' 00:00',dejaLa=c.some(x=>x.heure===h),reste=c.filter(x=>!charge(x)||x.heure.slice(0,5)===jourCourt(auj));if(dejaLa)return t;
-   return rangerCour([...t.filter(x=>x.site!==COUR),...reste,...l.filter(x=>!reste.some(y=>!charge(y)&&memeCour(x,y))).map(x=>({site:COUR,immat:x.immat,matiere:x.matiere,heure:h,balles:0,prevu:0}))])})}
+   // Demande reportée et prévue de nouveau : une seule ligne, avec la note du planning s'il y en a une
+   return rangerCour([...t.filter(x=>x.site!==COUR),...reste.map(y=>{const x=!charge(y)&&l.find(x=>x.note&&memeCour(x,y));return x?{...y,note:x.note}:y}),...l.filter(x=>!reste.some(y=>!charge(y)&&memeCour(x,y))).map(x=>({site:COUR,immat:x.immat,matiere:x.matiere,note:x.note||'',heure:h,balles:0,prevu:0}))])})}
  if(p.fait!==auj)await modifierPlan(q=>q.fait>=auj?q:{...q,fait:auj,...(q.prevu&&q.prevu<=auj?{prevu:'',lignes:[]}:{})});
  ecrire('cour_jour',auj);return true}
-// Une ligne : site | immat | matière | heure | balles | prévues | VU qui | PAR qui | COQ heure qui (coquilles, verre). Les « - » de fin sont retirés.
-const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>{const x=[c.site,c.immat,c.matiere,c.heure,charge(c)?(c.balles||0)+' balles':'-',c.prevu?c.prevu+' prévues':'-',c.vu?'VU '+c.vu:'-',c.par?'PAR '+c.par:'-',c.coq?'COQ '+c.coq:'-'];while(x.length>4&&x[x.length-1]==='-')x.pop();return x.join(' | ')}).join('\n'):'(aucun)');
-const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&(SITES.includes(x[0])||x[0]===COUR)).map(([site,immat,matiere,heure,b,p,v,q,k])=>({site,immat,matiere,heure,balles:parseInt(b)||0,fait:/^\d+ balles$/.test(b||''),prevu:parseInt(p)||0,vu:(v||'').startsWith('VU ')?v.slice(3).trim():'',par:(q||'').startsWith('PAR ')?q.slice(4).trim():'',coq:(k||'').startsWith('COQ ')?k.slice(4).trim():''}));
+// Une ligne : site | immat | matière | heure | balles | prévues | VU qui | PAR qui | COQ heure qui (coquilles, verre) | NOTE texte (cour). Les « - » de fin sont retirés.
+const enTexte=l=>TITRE+'\n'+(l.length?l.map(c=>{const x=[c.site,c.immat,c.matiere,c.heure,charge(c)?(c.balles||0)+' balles':'-',c.prevu?c.prevu+' prévues':'-',c.vu?'VU '+c.vu:'-',c.par?'PAR '+c.par:'-',c.coq?'COQ '+c.coq:'-',c.note?'NOTE '+c.note:'-'];while(x.length>4&&x[x.length-1]==='-')x.pop();return x.join(' | ')}).join('\n'):'(aucun)');
+const enListe=t=>t.split(/\r?\n/).slice(1).map(x=>x.split(' | ')).filter(x=>x.length>=4&&(SITES.includes(x[0])||x[0]===COUR)).map(([site,immat,matiere,heure,b,p,v,q,k,n])=>({site,immat,matiere,heure,balles:parseInt(b)||0,fait:/^\d+ balles$/.test(b||''),prevu:parseInt(p)||0,vu:(v||'').startsWith('VU ')?v.slice(3).trim():'',par:(q||'').startsWith('PAR ')?q.slice(4).trim():'',coq:(k||'').startsWith('COQ ')?k.slice(4).trim():'',note:(n||'').startsWith('NOTE ')?n.slice(5).trim():''}));
 const cleCamion=c=>[c.site,c.immat,c.matiere,c.heure].join('|');
 async function lireListe(){
  for(let i=0;i<2;i++){const avant=chat,j=await tg('getChat',{},{delai:15000});
@@ -220,7 +221,7 @@ function configurer(suite,exiger=true){
  if(h.get('cle')||h.get('flux')){const e=h.get('engin');history.replaceState(null,'',location.pathname+(e?'#'+new URLSearchParams({engin:e}):''));if(proposerConfig(h,suite))return}
  if((jeton&&chat)||!exiger){$('debut').hidden=true;suite()}else demanderCle()}
 // --- Mise à jour : cherche une nouvelle version toutes les 5 min, puis appelle f. VERSION = numéro de sw.js
-const VERSION='v67';
+const VERSION='v68';
 function surveillerVersion(f){if(!('serviceWorker'in navigator))return;const avant=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.register('sw.js').then(r=>{const m=()=>r.update().catch(()=>{});setInterval(m,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)m()})}).catch(()=>{});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avant)f()})}
