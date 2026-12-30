@@ -253,7 +253,11 @@ $('veCharge').onclick=async()=>{const k=verreK,c0=liste.find(x=>cleCamion(x)===k
  try{const l=await modifierListe(l=>l.map(c=>cleCamion(c)===k&&!charge(c)?{...c,fait:true,vu:c.vu||nom||'OUI',par:nom||c.par}:c));liste=l;ecrire('liste',JSON.stringify(l));ok=l.some(c=>cleCamion(c)===k);if(!ok)t='Camion retiré de la liste'}catch(e){if(!(e instanceof TypeError||e.name==='AbortError'))t=e.message==='cle'?'Clé refusée':e.message}
  verreOccupe=false;dessinerV();if(ok){if(navigator.vibrate)navigator.vibrate(80);if(!$('verre').hidden&&verreK===k)ouvrirCamions()}else{$('veInfo').textContent=t;$('veInfo').hidden=false}};
 // Le carillon tourne tant qu'un camion n'est pas validé par VU. Un seul onglet sonne à la fois (verrou partagé).
-let sonne=false,enBoucle=false;
+let sonne=false,enBoucle=false,couperSon=null,revenu=0;
+// Dans l'application Android, l'alerte en veille (écran jaune) prend le relais dès que la page n'est plus à l'écran : la page se tait, sinon les deux sonnent ensemble.
+// Au retour, court délai le temps que l'application transmette les VU de l'écran jaune.
+const enAppli=/; wv\)/.test(navigator.userAgent), muet=()=>enAppli&&(document.hidden||Date.now()<revenu+700);
+if(enAppli)document.addEventListener('visibilitychange',()=>{if(document.hidden){if(couperSon)couperSon()}else{revenu=Date.now();setTimeout(boucle,800)}});
 function carillon(){const z=son.createDynamicsCompressor();z.connect(son.destination);
  for(let n=0;n<9;n++)for(const[h,v]of[[1,.8],[2,.35]]){const o=son.createOscillator(),g=son.createGain(),t=son.currentTime+Math.floor(n/3)+n%3*.17;o.type='triangle';o.frequency.value=[784,988,1319][n%3]*h;
   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+(n%3===2?.5:.16));o.connect(g).connect(z);o.start(t);o.stop(t+.6)}
@@ -264,11 +268,11 @@ function marimba(){const g0=son.createGain(),z=son.createWaveShaper(),fin=son.cr
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(g0);o.start(t);o.stop(t+d+.03)}});
  return()=>fin.disconnect()}
 const sonPret=()=>son&&son.state==='running';
-async function boucle(){if(enBoucle||!sonne||!sonPret())return;enBoucle=true;
- const tourner=async()=>{while(sonne&&sonPret()){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);const couper=estCour()?marimba():carillon();
-  for(const f=Date.now()+3600;sonne&&Date.now()<f;)await attendre(100);couper()}};
+async function boucle(){if(enBoucle||!sonne||muet()||!sonPret())return;enBoucle=true;
+ const tourner=async()=>{while(sonne&&!muet()&&sonPret()){if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);const couper=couperSon=estCour()?marimba():carillon();
+  for(const f=Date.now()+3600;sonne&&!muet()&&Date.now()<f;)await attendre(100);couper()}};
  try{await(navigator.locks?navigator.locks.request('son',tourner):tourner())}catch{}
- enBoucle=false;if(sonne&&sonPret())setTimeout(boucle,500)}
+ enBoucle=false;if(sonne&&!muet()&&sonPret())setTimeout(boucle,500)}
 // L'écran reste allumé tant que l'app est affichée, sinon aucune alerte n'arrive
 async function garderAllume(){try{if('wakeLock'in navigator&&!document.hidden)await navigator.wakeLock.request('screen')}catch{}}
 async function actualiser(){const fond=$('camions').hidden;if(role!=='cariste'||envoiEnCours||(fond&&$('travail').hidden&&$('heures').hidden&&$('nettoyage').hidden&&$('contacts').hidden&&$('verre').hidden))return;
