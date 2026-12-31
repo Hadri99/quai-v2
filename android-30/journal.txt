@@ -1,0 +1,29 @@
+installation ok, Android 11
+app ouverte : fr.cprrecyclage.quai/.MainActivity
+en veille : mWakefulness=Asleep, service : 1
+autre site, deja charge, ou verre pour un autre agent : mWakefulness=Asleep (doit rester en veille)
+nouveau camion : mWakefulness=Awake, ecran : fr.cprrecyclage.quai/.AlerteActivity, son : 1 piste, vibration oui
+12 s plus tard : son 1 piste, vibration oui, ecran fr.cprrecyclage.quai/.AlerteActivity
+liste partagee apres VU : BRAILLE | AB-123-CD | Carton | 24/12 12:01 | - | 30 prévues | VU KARIM
+apres VU : son 0 piste, vibration non, ecran , verrouille : mDreamingLockscreen=true
+isKeyguardShowing=true
+20 s apres VU : mWakefulness=Asleep (ne doit pas resonner)
+2e camion : mWakefulness=Awake, ecran fr.cprrecyclage.quai/.AlerteActivity, son 1 piste, vibration oui
+VU par un collegue : son 0 piste, vibration non, ecran 
+camion retire : son 0 piste, vibration non, ecran 
+avant la fin : service 1
+apres la fin : service 0
+camion apres la fin : mWakefulness=Asleep (doit rester en veille)
+mecanicien, carton : mWakefulness=Asleep (doit rester en veille)
+mecanicien, verre : mWakefulness=Awake, ecran fr.cprrecyclage.quai/.AlerteActivity, son 1 piste, vibration oui
+liste apres VU : BRAILLE | VR-222-RR | Verre | 28/12 10:05 | - | - | - | - | COQ 08:40 KARIM, son 0 piste, vibration non
+verre a LUSSAC, carton BRAILLE : mWakefulness=Asleep (doit rester en veille)
+verre a LUSSAC, verre BRAILLE : mWakefulness=Awake, ecran fr.cprrecyclage.quai/.AlerteActivity, son 1 piste, vibration oui
+liste apres VU : BRAILLE | VS-444-SS | Verre | 28/12 10:15 | - | - | VU KARIM
+brochure, BRAILLE non designe : mWakefulness=Asleep (doit rester en veille)
+brochure, designe a LUSSAC : mWakefulness=Awake, ecran fr.cprrecyclage.quai/.AlerteActivity, son 1 piste, vibration oui
+liste apres VU : BRAILLE | BR-555-CH | Brochure | 31/12 10:05 | - | - | VU KARIM
+cour, camion : mWakefulness=Asleep (doit rester en veille)
+cour, demande : mWakefulness=Awake, ecran fr.cprrecyclage.quai/.AlerteActivity, son 1 piste, vibration oui, textes text="NOUVELLE DEMANDE" text="VIDAGE POLYSTYRÈNE" text="VU" 
+liste apres VU : COUR | VIDAGE POLYSTYRÈNE | Cour | 29/12 10:05 | - | - | VU KARIM, son 0 piste, vibration non
+plantages : 0

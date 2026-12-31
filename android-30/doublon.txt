@@ -1,0 +1,16 @@
+page v78 | application reconnue True | cachee False
+son pret true, a l ecran : 2 cycles
+derriere l alerte : page 0 cycle, alerte en veille 1 | cachee True | sonne demande True
+relancee de force : page 0 cycle
+camion retire : alerte 0
+code retire : Lock credential cleared
+deverrouille ['mShowingDream=false mDreamingLockscreen=true    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+0 alerte avant 0 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't11}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+1 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't12}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+2 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't13}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+3 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't14}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+4 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't15}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+5 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't16}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+6 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't17}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+7 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't18}'] ['mShowingDream=false mDreamingLockscreen=false    mStatusBar=Window{c6f62c4 u0 StatusBar}    mExpandedPanel=Window{df2447e u0 NotificationShade} isKeyguardShowing=true']
+8 retours a l ecran : alertes restees 8

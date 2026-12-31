@@ -1,0 +1,32 @@
+Can't find service: vibrator_manager
+Vibrator Service:
+  mCurrentVibration=null
+  mCurrentExternalVibration=null  mVibratorUnderExternalControl=false
+  mIsVibrating=false
+  mVibratorStateListeners Count=0
+  mLowPowerMode=false
+  mHapticFeedbackIntensity=2
+  mNotificationIntensity=2
+  mRingIntensity=2
+  mSupportedEffects=[0, 2]
+
+  Previous ring vibrations:
+  Previous notification vibrations:
+  Previous alarm vibrations:
+    startTime: Dec 31, 2026, 8:33:10 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:33:49 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:34:04 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:34:19 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:34:34 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:34:51 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:35:07 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:35:25 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:35:43 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:36:34 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:37:45 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:40:29 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:41:18 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:42:51 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+    startTime: Dec 31, 2026, 8:43:41 AM, effect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, 255, 0, 255, 0, 255, 0], mRepeat=0}, originalEffect: Waveform{mTimings=[0, 300, 150, 300, 150, 300, 2400], mAmplitudes=[0, -1, 0, -1, 0, -1, 0], mRepeat=0}, attrs: VibrationAttributes: Usage=ALARM Flags=0, uid: 10167, opPkg: fr.cprrecyclage.quai, reason: null
+  Previous vibrations:
+  Previous external vibrations:

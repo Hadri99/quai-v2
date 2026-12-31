@@ -1,0 +1,16 @@
+page v78 | application reconnue True | cachee False
+son pret true, a l ecran : 2 cycles
+derriere l alerte : page 0 cycle, alerte en veille 1 | cachee True | sonne demande True
+relancee de force : page 0 cycle
+camion retire : alerte 0
+code retire : Lock credential cleared
+deverrouille ['mShowingDream=false mDreamingLockscreen=true']
+0 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't16}'] ['mShowingDream=false mDreamingLockscreen=false']
+1 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't17}'] ['mShowingDream=false mDreamingLockscreen=false']
+2 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't18}'] ['mShowingDream=false mDreamingLockscreen=false']
+3 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't19}'] ['mShowingDream=false mDreamingLockscreen=false']
+4 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't20}'] ['mShowingDream=false mDreamingLockscreen=false']
+5 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't21}'] ['mShowingDream=false mDreamingLockscreen=false']
+6 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't22}'] ['mShowingDream=false mDreamingLockscreen=false']
+7 alerte avant 1 apres retour 1 | page cachee True ['fr.cprrecyclage.quai/.AlerteActivity', 't23}'] ['mShowingDream=false mDreamingLockscreen=false']
+8 retours a l ecran : alertes restees 8
