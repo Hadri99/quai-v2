@@ -37,7 +37,7 @@ final class Etat {
         if (o.optString("jeton").isEmpty()) return;
         SharedPreferences.Editor e = prefs(c).edit();
         for (String k : new String[]{"jeton", "chat", "site", "role", "nom"}) e.putString(k, o.optString(k));
-        e.putBoolean("meca", o.optBoolean("meca")).putBoolean("partout", o.optBoolean("partout")).putBoolean("verre", o.optBoolean("verre", true)).putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
+        e.putBoolean("meca", o.optBoolean("meca")).putBoolean("partout", o.optBoolean("partout")).putBoolean("verre", o.optBoolean("verre", true)).putBoolean("brochure", o.optBoolean("brochure", true)).putBoolean("brochurePartout", o.optBoolean("brochurePartout")).putLong("fin", o.optLong("fin")).putString("acquis", o.optString("acquis")).apply();
     }
 
     static synchronized void marquerVus(Context c, List<Camion> l) {
@@ -116,11 +116,12 @@ final class Etat {
         String[] lignes = texte.split("\\r?\\n");
         for (int i = 1; i < lignes.length; i++) {
             String[] x = lignes[i].split(" \\| ");
-            if (x.length < 4 || !meca && !x[0].equals(site) && !(x[2].equals("Verre") && p.getBoolean("partout", false))) continue;
+            if (x.length < 4 || !meca && !x[0].equals(site) && !(x[2].equals("Verre") && p.getBoolean("partout", false)) && !(x[2].equals("Brochure") && p.getBoolean("brochurePartout", false))) continue;
             if (x.length > 4 && x[4].matches("\\d+ balles") || !meca && x.length > 6 && x[6].startsWith("VU ")) continue;
             if (meca && (!x[2].equals("Verre") || x.length > 8 && x[8].startsWith("COQ "))) continue;
             // Le verre ne sonne que chez les agents désignés côté exploitation
             if (!meca && x[2].equals("Verre") && !p.getBoolean("verre", true)) continue;
+            if (!meca && x[2].equals("Brochure") && !p.getBoolean("brochure", true)) continue;
             String cle = x[0] + "|" + x[1] + "|" + x[2] + "|" + x[3];
             if (connus.contains(cle)) continue;
             String prevu = x.length > 5 && x[5].matches("\\d+ .*") ? " - " + x[5].replaceAll("\\D", "") + " balles" : "";
