@@ -197,13 +197,15 @@ const TOUS='TOUS',estExploit=()=>exigee()&&!!nom&&(equipe.exploits||[]).includes
 // Profils sans choix de site : Exploit (tous les sites) et Cour (demandes aux chauffeurs de la cour)
 const siteFixe=()=>estExploit()?TOUS:estCour()?COUR:'', siteOk=()=>SITES.includes(site)||!!site&&site===siteFixe();
 function ajusterSite(){const f=siteFixe();if(f){if(site!==f){site=f;ecrire('site',site);signalerTel()}}else if(site===TOUS||site===COUR){site='';ecrire('site','')}}
-const estMeca=()=>exigee()&&!siteFixe()&&!!nom&&(equipe.mecas||[]).includes(nom)&&!(equipe.verres||[]).includes(nom);
+const estMeca=()=>exigee()&&!siteFixe()&&!!nom&&(equipe.mecas||[]).includes(nom)&&!(equipe.verres||[]).includes(nom)&&!(equipe.brochures||[]).includes(nom);
 const voit=c=>estCour()?c.site===COUR:c.site===COUR?false:estExploit()?true:estMeca()?c.matiere==='Verre':c.matiere!=='Verre'||!exigee()||(equipe.verres||[]).includes(nom), sansK=k=>sansBalles(k.split('|')[2]);
 const estVerre=()=>exigee()&&!siteFixe()&&!!nom&&(equipe.verres||[]).includes(nom);
-const maListe=()=>liste.filter(c=>(estExploit()||c.site===site||c.matiere==='Verre'&&(estMeca()||estVerre()))&&voit(c)), traite=c=>charge(c)||!!(estMeca()?c.coq:c.vu);
+// Brochure : seuls les agents désignés sont alertés, quel que soit leur site. Les autres agents de BRAILLE la voient sans sonner. Personne de désigné : tout le site est alerté.
+const estBroch=()=>exigee()&&!siteFixe()&&!!nom&&(equipe.brochures||[]).includes(nom), sonneBroch=()=>!exigee()||!(equipe.brochures||[]).length||estBroch(), muette=c=>c.matiere==='Brochure'&&!sonneBroch();
+const maListe=()=>liste.filter(c=>(estExploit()||c.site===site||c.matiere==='Verre'&&(estMeca()||estVerre())||c.matiere==='Brochure'&&estBroch())&&voit(c)), traite=c=>charge(c)||!!(estMeca()?c.coq:c.vu);
 const coqTexte=c=>c.coq?`coquilles : vu par ${c.coq.replace(/^(\S+) (.*)$/,'$2 à $1')}`:'coquilles en attente';
 function detail(c){if(estMeca())return`Verre · ${c.site} · `+(charge(c)?'CHARGÉ':c.coq?'VU':'COQUILLES À INSTALLER');
- return c.matiere+(c.site!==site&&!estExploit()?' · '+c.site:'')+(charge(c)?(c.balles?` · ${c.balles} balles`:'')+(c.matiere==='Verre'?' · CHARGÉ':' · ENVOYÉ'):(c.prevu?` · ${c.prevu} balles`:'')+(c.vu?c.vu==='OUI'?' · VU':` · VU par ${c.vu}`:'')+(c.matiere==='Verre'?' · '+coqTexte(c):''))}
+ return c.matiere+(c.site!==site&&!estExploit()?' · '+c.site:'')+(charge(c)?(c.balles?` · ${c.balles} balles`:'')+(sansPhoto(c.matiere)?' · CHARGÉ':' · ENVOYÉ'):(c.prevu?` · ${c.prevu} balles`:'')+(c.vu?c.vu==='OUI'?' · VU':` · VU par ${c.vu}`:'')+(c.matiere==='Verre'?' · '+coqTexte(c):muette(c)&&!estExploit()&&!c.vu?' · pour '+equipe.brochures.join(', '):''))}
 // Cour : une demande par ligne, avec son bouton FAIT. L'heure et le prénom sont inscrits dans la liste partagée.
 let faitEnCours='';
 const parCour=c=>{const m=/^(.*) (\d\d:\d\d)$/.exec(c.par);return m?`Fait par ${m[1]} à ${m[2]}`:c.par?'Fait par '+c.par:'Fait'};
@@ -217,13 +219,13 @@ async function validerCour(k,texte){if(faitEnCours||!confirm(`${texte}\nC'est fa
 function etatCour(){const n=maListe().filter(c=>!charge(c)).length;return etat(n?`${n} demande${n>1?'s':''} à faire`:'Aucune demande à faire')}
 function dessiner(attente={}){const fini=c=>estMeca()?traite(c):charge(c),l=maListe().sort((a,b)=>fini(a)-fini(b));
  const ligne=c=>{const b=document.createElement('button'),i=document.createElement('b'),m=document.createElement('span'),n=attente[cleCamion(c)];const attend=n&&!estExploit()&&!fini(c)&&enCoursK(cleCamion(c));b.className=fini(c)?'vert':attend?'encours':'bleu';i.textContent=c.immat;m.textContent=detail(c);b.append(i,m);
-  if(n){const x=document.createElement('i');x.textContent=attend?'EN COURS · '+gardees(n):pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>estMeca()?traite(c)||acquitter([cleCamion(c)]):c.matiere==='Verre'&&!estExploit()?ouvrirVerre(c):ouvrirCamera(c);return b};
+  if(n){const x=document.createElement('i');x.textContent=attend?'EN COURS · '+gardees(n):pluriel(n)+' à envoyer';b.append(x)}b.onclick=()=>estMeca()?traite(c)||acquitter([cleCamion(c)]):sansPhoto(c.matiere)&&!estExploit()?ouvrirVerre(c):ouvrirCamera(c);return b};
  $('liste').replaceChildren(...(estCour()?l.map(ligneCour):estExploit()?SITES.flatMap(x=>{const g=l.filter(c=>c.site===x),h=document.createElement('h2');h.textContent=x;return g.length?[h,...g.map(ligne)]:[]}):l.map(ligne)));if(!$('verre').hidden)dessinerV();return l}
-// Verre : pas de photo, un seul bouton CHARGÉ
+// Verre et brochure : pas de photo, un seul bouton CHARGÉ. Un agent non désigné peut ouvrir la brochure sans couper l'alerte du désigné.
 let verreK='',verreOccupe=false;
-function ouvrirVerre(c){verreK=cleCamion(c);acquitter([verreK]);$('veInfo').hidden=true;montrer('verre');garderAllume();dessinerV();alertes()}
+function ouvrirVerre(c){verreK=cleCamion(c);if(!muette(c))acquitter([verreK]);$('veInfo').hidden=true;montrer('verre');garderAllume();dessinerV();alertes()}
 function dessinerV(){const c=liste.find(x=>cleCamion(x)===verreK),b=$('veCharge');if(!c){$('veCoq').textContent='Camion retiré de la liste';$('veCoq').className='info ko';b.disabled=true;return}
- $('veImmat').textContent=c.immat;$('veTexte').textContent='Verre · '+c.site;const t=coqTexte(c);$('veCoq').textContent=t[0].toUpperCase()+t.slice(1);$('veCoq').className='info '+(c.coq?'ok':'ko');b.disabled=verreOccupe||charge(c);b.textContent=charge(c)?'DÉJÀ CHARGÉ':verreOccupe?'ENVOI…':'CHARGÉ'}
+ $('veImmat').textContent=c.immat;$('veTexte').textContent=c.matiere+' · '+c.site;const br=c.matiere==='Brochure',t=br?c.vu?c.vu==='OUI'?'vu':'vu par '+c.vu:muette(c)?'pour '+equipe.brochures.join(', '):'pas encore vu':coqTexte(c);$('veCoq').textContent=t[0].toUpperCase()+t.slice(1);$('veCoq').className='info '+((br?c.vu:c.coq)?'ok':'ko');b.disabled=verreOccupe||charge(c);b.textContent=charge(c)?'DÉJÀ CHARGÉ':verreOccupe?'ENVOI…':'CHARGÉ'}
 async function enAttente(){const n={};for(const x of await db('readonly',s=>s.getAll()))if(x.cle)n[x.cle]=(n[x.cle]||0)+1;return n}
 async function etat(t,c=''){const p=await db('readonly',s=>s.getAll()).catch(()=>[]),g=p.filter(x=>x.cle&&!x.pesee&&enCoursK(x.cle)).length,n=p.length-g;$('etat').textContent=t+(n?` · ${pluriel(n)} à envoyer`:'');$('etat').className='info '+(c||(n?'ko':''))}
 // Alerte dans l'app : son, vibration, et bandeau si le cariste est sur l'écran photo
@@ -235,7 +237,7 @@ for(const e of['pointerup','click','keydown'])addEventListener(e,activerSon);
 // Alerte tant que le cariste n'a pas appuyé sur VU (ou ouvert le camion). Conservée si l'app est fermée puis rouverte.
 let aVoir=[];
 const cleAcquis=()=>'acquis_'+(estMeca()?'MECA':site), lireAcquis=()=>{try{return JSON.parse(lire(cleAcquis())||'null')}catch{return null}};
-function acquitter(cles){const ici=(estMeca()||estCour()?maListe():liste.filter(c=>c.site===site||c.matiere==='Verre')).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire(cleAcquis(),JSON.stringify(ici.filter(k=>a.has(k))));
+function acquitter(cles){const ici=(estMeca()||estCour()?maListe():liste.filter(c=>c.site===site||sansPhoto(c.matiere))).map(cleCamion),a=new Set([...(lireAcquis()||[]),...cles]);ecrire(cleAcquis(),JSON.stringify(ici.filter(k=>a.has(k))));
  const n=liste.filter(c=>cles.includes(cleCamion(c))&&!traite(c)).map(cleCamion);
  if(n.length){if(estMeca()){const v=releve('',0).heure+' '+nom;ecrire('coq_attente',JSON.stringify([...coqAttente().filter(x=>!n.includes(x.k)),...n.map(k=>({k,v}))]))}else ecrire('vu_attente',JSON.stringify([...new Set([...vuAttente(),...n])]));partagerVu()}alertes()}
 // Un seul VU suffit pour le site : il est inscrit dans la liste partagée. Sans réseau, il est gardé et repart plus tard.
@@ -245,8 +247,8 @@ async function partagerVu(){const k=vuAttente(),q=coqAttente();if(vuEnCours||!(k
  try{const l=await modifierListe(l=>l.map(c=>{const z=cleCamion(c),y=q.find(x=>x.k===z);return{...c,...(k.includes(z)&&!c.vu&&!charge(c)?{vu:nom||'OUI'}:{}),...(y&&!c.coq?{coq:y.v}:{})}}));
   ecrire('vu_attente',JSON.stringify(vuAttente().filter(x=>!k.includes(x))));ecrire('coq_attente',JSON.stringify(coqAttente().filter(x=>!q.some(y=>y.k===x.k))));
   if(!envoiEnCours){liste=l;ecrire('liste',JSON.stringify(l));if(!$('camions').hidden||!$('verre').hidden)dessiner(await enAttente())}}catch{}finally{vuEnCours=false}}
-function alertes(){ecrire('voit_verre',!siteFixe()&&voit({matiere:'Verre'})?'1':'0');ecrire('est_meca',estMeca()?'1':'0');ecrire('est_verre',estVerre()?'1':'0');ecrire('cle_acquis',cleAcquis());const l=maListe();let a=lireAcquis();
- if(!a){a=estCour()?[]:l.filter(c=>c.matiere!=='Verre').map(cleCamion);ecrire(cleAcquis(),JSON.stringify(a))}aVoir=estExploit()?[]:l.filter(c=>!traite(c)&&!a.includes(cleCamion(c)));
+function alertes(){ecrire('voit_verre',!siteFixe()&&voit({matiere:'Verre'})?'1':'0');ecrire('voit_brochure',!siteFixe()&&!estMeca()&&sonneBroch()?'1':'0');ecrire('est_brochure',estBroch()?'1':'0');ecrire('est_meca',estMeca()?'1':'0');ecrire('est_verre',estVerre()?'1':'0');ecrire('cle_acquis',cleAcquis());const l=maListe();let a=lireAcquis();
+ if(!a){a=estCour()?[]:l.filter(c=>c.matiere!=='Verre'&&!(c.matiere==='Brochure'&&estBroch())).map(cleCamion);ecrire(cleAcquis(),JSON.stringify(a))}aVoir=estExploit()?[]:l.filter(c=>!traite(c)&&!muette(c)&&!a.includes(cleCamion(c)));
  const visible=role==='cariste'&&aVoir.length>0&&!['camions','travail','heures','nettoyage','contacts','verre'].every(x=>$(x).hidden);$('nouveau').hidden=!visible;
  sonne=visible;$('flash').className=visible?'on':'';if(!visible)return;
  const n=aVoir.length,c=aVoir[n-1],b=document.createElement('b'),m=estMeca();b.textContent=c.immat;$('nouveau').classList.toggle('cour',estCour());
